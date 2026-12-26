@@ -55,6 +55,7 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
   <div class="wrap top"><h1>Tobex Flight</h1><button class="hot" id="add">Flug eintragen</button></div>
   <canvas id="globe" role="img" aria-label="Weltkugel mit deinen Flugrouten"></canvas>
   <div class="zoom"><button id="zin" aria-label="Näher">+</button><button id="zout" aria-label="Weiter weg">−</button><button id="zfit" aria-label="Alle Routen zeigen">◎</button></div>
+  <div class="wrap" id="sky" hidden><button id="splay" type="button">❚❚</button><input type="range" id="srange" min="0" max="1" step="1" aria-label="Zeitpunkt der Wetterbilder"><div class="st"><b id="stime"></b><span class="lg">leicht<i class="leg" aria-hidden="true"></i>stark</span></div><p><span id="ssub"></span> Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>, Wolken und Blitze: <a href="https://www.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></p></div>
   <div class="wrap" id="next"><p class="big">Deine Flüge werden geladen …</p></div>
 </header>
 <div id="note" hidden><div class="wrap"><span id="notetext"></span><button id="notebtn" hidden>Beenden</button></div></div>
@@ -68,8 +69,11 @@ nav button{display:inline-flex;align-items:center;gap:8px}nav svg{width:22px;hei
 main{padding-block:24px 64px}[data-compact] .f{padding:8px 0}[data-compact] .f b{font-size:17px}
 @media(max-width:800px){nav{position:fixed;inset:auto 0 0;top:auto;border:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}nav .wrap{gap:0}nav button{flex:1;flex-direction:column;justify-content:center;gap:2px;font-size:13px;font-weight:500;min-height:60px;border:0}nav button[aria-selected=true]{font-weight:700}
 main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}#toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}}
-body:not([data-tab=list]) :is(#next,.zoom),body[data-tab=stat] #globe{display:none}body[data-tab=stat] header{padding-bottom:12px}body[data-tab=set] #globe{height:210px}
-[data-style=mono] .tag{background:var(--hbtn);color:inherit}[data-style=mono] .det .tag{background:var(--line)}[data-style=mono] .tag::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#23a55a}[data-style=mono] .tag.mid::before{background:#e39b12}[data-style=mono] .tag.bad::before{background:#e5383b}
+#sky{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;padding-block:4px 14px}#sky button{width:44px;padding:0;background:var(--hbtn);color:var(--hfg);font-size:14px}#sky input{accent-color:var(--hfg);border:0;padding:0;background:none;min-height:44px}
+#sky .st,#sky p{grid-column:1/-1;font-size:14px}.st{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center}.lg{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}.leg{width:56px;height:8px;border-radius:4px;background:linear-gradient(90deg,#8fdcf5,#0077aa 45%,#ffe000 60%,#ff7a00 80%,#c10000)}#sky p{opacity:.75}#sky a{color:inherit}
+#next .ov{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:14px 16px;margin:16px 0 0;padding-top:14px;border-top:1px solid var(--trail)}#next .ov dt{font-size:14px;opacity:.72}#next .ov dd{margin:0;font-weight:700;font-size:17px;line-height:1.3;overflow-wrap:anywhere}#next s{opacity:.6;font-weight:400}#next .when{opacity:.75;font-size:15px}
+body:not([data-tab=list]) :is(#next,.zoom,#sky),body[data-tab=stat] #globe{display:none}body[data-tab=stat] header{padding-bottom:12px}body[data-tab=set] #globe{height:210px}
+[data-style=mono] .tag.tag{background:var(--hbtn);color:inherit}[data-style=mono] .det .tag.tag{background:var(--line)}[data-style=mono] .tag::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#23a55a}[data-style=mono] .tag.mid::before{background:#e39b12}[data-style=mono] .tag.bad::before{background:#e5383b}
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
 input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
 #q{max-width:300px}
@@ -4714,16 +4718,16 @@ const LS='kondens-flights',lsGet=()=>{try{return JSON.parse(localStorage.getItem
 
 /* Einstellungen */
 const LIVE=!window.claude?.use,SK='kondens-settings',root=document.documentElement;
-const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
+const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,radar:true,clouds:true,flash:true,full:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem(SK))||{};for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch{}
 const HOT={neutral:null,coral:'#ff6545',blue:'#2f6bff',green:'#178045',yellow:'#ffd21f'};
-const SKY={sphere:'#ffffff14',grid:'#ffffff1f',land:'#bcd6ff',border:'#0b5cd680',night:'#04124a59',past:'#fff',glow:'#ffffff4d',dot:'#fff',ring:'#0b2d78',halo:'#0a2f86',text:'#fff'};
+const SKY={sphere:'#1f69d9',grid:'#ffffff1f',land:'#bcd6ff',border:'#0b5cd680',night:'#04124a59',past:'#fff',glow:'#ffffff4d',dot:'#fff',ring:'#0b2d78',halo:'#0a2f86',text:'#fff'};
 const INK={sphere:'#161618',grid:'#ffffff12',land:'#3d3d42',border:'#0c0c0d',night:'#00000070',past:'#a3a3a9',glow:'#ffffff1f',dot:'#fff',ring:'#000',halo:'#000',text:'#fff'};
 const PAPER={sphere:'#dedee2',grid:'#0000000d',land:'#ffffff',border:'#c2c2c8',night:'#0000001f',past:'#77777d',glow:'#0000001a',dot:'#111',ring:'#fff',halo:'#fff',text:'#111'};
 let G=INK;const mq=matchMedia('(prefers-color-scheme:dark)');
 const dark=()=>S.mode==='auto'?(root.dataset.theme?root.dataset.theme==='dark':mq.matches):S.mode==='dark';
 function look(){if(S.mode==='auto')delete root.dataset.mode;else root.dataset.mode=S.mode;root.dataset.style=S.style;root.dataset.accent=S.accent;root.dataset.size=S.size;root.toggleAttribute('data-oled',S.oled);root.toggleAttribute('data-compact',S.compact);root.toggleAttribute('data-still',!S.motion);
-  const d=dark();G={...(S.style==='sky'?SKY:d?INK:PAPER),hot:HOT[S.accent]||(S.style==='sky'||d?'#ffffff':'#111111')};document.querySelector('meta[name=theme-color]').content=S.style==='sky'?(d?'#0a2f86':'#0b5cd6'):d?'#000000':'#f2f2f3'}
+  const d=dark();G={...(S.style==='sky'?{...SKY,sphere:d?'#1e3f90':'#1f69d9'}:d?INK:PAPER),hot:HOT[S.accent]||(S.style==='sky'||d?'#ffffff':'#111111')};document.querySelector('meta[name=theme-color]').content=S.style==='sky'?(d?'#0a2f86':'#0b5cd6'):d?'#000000':'#f2f2f3'}
 look();
 const K=km=>S.dist==='mi'?nf.format(km*.62137)+' mi':nf.format(km)+' km',V=k=>S.wind==='kn'?Math.round(k/1.852)+' kn':S.wind==='mph'?Math.round(k*.62137)+' mph':Math.round(k)+' km/h',C=t=>S.temp==='f'?Math.round(t*1.8+32)+' °F':Math.round(t)+' °C',H=m=>S.alt==='ft'?nf.format(m*3.281)+' ft':nf.format(m)+' m';
 
@@ -4760,17 +4764,17 @@ function draw(){frame=0;const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devi
   const now=Date.now(),D=now/864e5-10957.5,g=(357.53+.9856*D)*Math.PI/180,q=(280.46+.98565*D+1.915*Math.sin(g))*Math.PI/180,dec=Math.asin(.3978*Math.sin(q))*180/Math.PI;
   const e=(Math.atan2(.9175*Math.sin(q),Math.cos(q))*180/Math.PI-(280.46+.98565*D)%360+540)%360-180,sun=-((now%864e5)/864e5*360-180)+e;
   if(S.night)fill(d3.geoCircle().center([sun+180,-dec]).radius(90)(),G.night);
+  if(LIVE)drawSky(w,h,r);
   const sel=open,fs=all().filter(f=>S.past||f.arr0>now||f.id===sel),dots={};cx.lineCap='round';
   for(const f of fs){const up=f.arr0>now,on=f.id===sel;dots[f.from]=dots[f.from]||on;dots[f.to]=dots[f.to]||on;
     const g={type:'LineString',coordinates:[[f.a.lon,f.a.lat],[f.b.lon,f.b.lat]]};line(g,up||on?G.hot+'40':G.glow,on?8:5);line(g,up||on?G.hot:G.past,on?3.2:up?2.4:1.6)}
   const c=[-rot[0],-rot[1]],used=[];cx.font='700 13px "Schibsted Grotesk",sans-serif';
-  const wx=fs.find(f=>f.id===sel)||fs.find(f=>f.arr0>now);if(wx)for(const q of WX[wx.id]?.pts||[]){if(!q.lvl||d3.geoDistance(q.p,c)>1.5)continue;const z=proj(q.p);cx.beginPath();cx.arc(z[0],z[1],q.lvl===3?9:6,0,7);cx.fillStyle=q.lvl===3?'#e0264f':q.lvl===2?'#f0a04b':G.past;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=1.5;cx.stroke()}
-  const cur=fs.find(f=>f.dep0<=now&&f.arr0>now);
+  const cur=fs.find(f=>f.dep0<=now&&f.arr0>now&&!gone(f)&&f.live?.status!=='Arrived'),wf=fs.find(f=>f.id===sel&&f.arr0>now)||fs.find(f=>f.arr0>now);if(wf)drawBumps(wf);
   for(const k of Object.keys(dots).sort((x,y)=>(dots[y]?1:0)-(dots[x]?1:0))){const p=P[k];if(d3.geoDistance([p.lon,p.lat],c)>1.5)continue;const [x,y]=proj([p.lon,p.lat]);
     cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle=G.dot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=2;cx.stroke();if(!S.codes)continue;
     if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<18))continue;used.push([x,y]);
     cx.lineWidth=4;cx.strokeStyle=G.halo;cx.lineJoin='round';cx.strokeText(k,x+8,y+5);cx.fillStyle=G.text;cx.fillText(k,x+8,y+5)}
-  if(cur){let m=d3.geoInterpolate([cur.a.lon,cur.a.lat],[cur.b.lon,cur.b.lat])((now-cur.dep0)/(cur.arr0-cur.dep0)),lp=cur.live?.pos;if(lp&&now-lp.at<12e5)m=[lp.lon,lp.lat];const p=proj(m);if(d3.geoDistance(m,c)<1.5){cx.beginPath();cx.arc(p[0],p[1],8,0,7);cx.fillStyle=G.hot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=3;cx.stroke()}}
+  if(cur)drawPlane(cur,now,c);
 }
 const paint=()=>frame||=requestAnimationFrame(draw);
 const move=()=>{busy=true;clearTimeout(idle);idle=setTimeout(()=>{busy=false;paint()},160);paint()};
@@ -4797,7 +4801,7 @@ function next(){const now=Date.now(),f=all().find(f=>f.arr0>now&&!gone(f)),el=$(
   const air=f.dep0<=now,k=air?(now-f.dep0)/(f.arr0-f.dep0)*100:0;
   el.innerHTML=`<p class="big">${air?'Unterwegs, noch '+span(f.arr0-now):'Nächster Flug '+(f.dep?until(f.dep0-now):'am '+day(f.dep0,f.a.tz))}${f.late&&!f.live?' (+'+f.late/6e4+' Min.)':''}</p>
   <div class="route"><span>${esc(f.from)}</span><span class="trail"><i style="width:${k}%"></i></span><span>${esc(f.to)}</span></div>
-  <div class="sub"><div>${esc(f.a.city)}<br>${day(f.dep0,f.a.tz)}${f.dep?', '+clock(f.dep0,f.a.tz):''}</div><div>${esc(f.b.city)}<br>${f.dep?(f.guess?'ca. ':'')+day(f.arr0,f.b.tz)+', '+clock(f.arr0,f.b.tz):K(f.km)}</div></div>${nextBox(f)}`}
+  <div class="sub"><div>${esc(f.a.city)}<br>${day(f.dep0,f.a.tz)}${f.dep?', '+clock(f.dep0,f.a.tz)+(Math.abs(f.dep0-f.t0)>=6e4?' <s>'+clock(f.t0,f.a.tz)+'</s>':''):''}</div><div>${esc(f.b.city)}<br>${f.dep?(f.guess?'ca. ':'')+day(f.arr0,f.b.tz)+', '+clock(f.arr0,f.b.tz)+(!f.guess&&Math.abs(f.arr0-f.t0-f.dur)>=6e4?' <s>'+clock(f.t0+f.dur,f.b.tz)+'</s>':''):K(f.km)}</div></div>${nextBox(f)}`}
 function row(f){const on=f.id===open,up=f.arr0>Date.now(),no=String(f.no||'').replace(/\s/g,'').toLowerCase();
   let h=`<button class="f" data-id="${esc(f.id)}" aria-expanded="${on}"><b>${esc(f.from)} – ${esc(f.to)}</b><span class="r ${up?'up':''}">${dayY(f.dep0,f.a.tz)}</span><span>${esc(f.a.city)} nach ${esc(f.b.city)}</span><span class="r">${esc(f.no||'')}</span></button>`;
   if(!on)return h;const d=[['Abflug',f.dep?clock(f.t0,f.a.tz):'–'],['Ankunft',f.dep?(f.guess?'ca. ':'')+clock(f.t0+f.dur,f.b.tz)+(show(f.t0,f.a.tz,{dateStyle:'short'})!==show(f.t0+f.dur,f.b.tz,{dateStyle:'short'})?' ('+day(f.t0+f.dur,f.b.tz)+')':''):'–'],['Flugzeit',(f.guess?'ca. ':'')+span(f.dur)],['Strecke',K(f.km)],['Airline',f.airline],['Flugzeug',f.plane],['Sitzplatz',[f.seat,f.cls].filter(Boolean).join(', ')],['Verspätung',f.late?span(f.late):''],['Notiz',f.text]].filter(x=>x[1]);
@@ -4831,7 +4835,7 @@ async function del(f){const old=flights;flights=flights.filter(x=>x.id!==f.id);o
   try{if(mode==='db')await doc(f.id).delete();else if(!lsSet(flights))throw 0;toast('Flug gelöscht.',()=>put(f))}catch{flights=old;render();toast('Löschen hat nicht geklappt.')}}
 const newId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clean=o=>{const f={};for(const k of KEYS)if(o[k]!=null&&o[k]!=='')f[k]=String(o[k]).slice(0,500);return f};
-let first=true;const settle=()=>{if(!P.SZG)return;render();if(first&&all().length){first=false;fly(all())}};
+let first=true;const settle=()=>{if(!P.SZG)return;render();if(first&&all().length){first=false;const n=all().find(f=>f.arr0>Date.now()&&!gone(f));fly(n&&n.dep0-Date.now()<6048e5?[n]:all())}};
 function goLocal(){mode='local';flights=lsGet();if(LIVE)dl={save:async o=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data],{type:o.filename.endsWith('.ics')?'text/calendar':'application/json'}));a.download=o.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};settle();if(P.SZG)tick()}
 async function boot(){if(!window.claude?.use)return goLocal();
   const slow=setTimeout(()=>note('Der Speicher antwortet noch nicht. Lade die Seite neu, falls das so bleibt.'),10000);
@@ -4868,7 +4872,8 @@ $('form').onsubmit=async e=>{e.preventDefault();const f=read(),c=f.from&&f.to&&f
 /* Beispiel, Kalender, Sicherung */
 function sample(){const d=n=>{const x=new Date();x.setDate(x.getDate()+n);return new Date(x-x.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
   demo=[['SZG','FRA',12,'10:35','11:40','LH 1103','Airbus A319'],['FRA','HND',12,'13:45','09:55','LH 716','Boeing 747-8'],['MUC','BCN',-95,'09:15','11:20','VY 1817','Airbus A320'],['BCN','MUC',-88,'20:10','22:15','VY 1816','Airbus A320'],['VIE','JFK',-290,'10:20','13:50','OS 87','Boeing 777'],['JFK','VIE',-279,'17:45','08:20','OS 88','Boeing 777'],['SZG','LHR',-520,'14:05','15:10','BA 685','Airbus A320'],['VIE','ATH',-610,'07:10','10:20','OS 801','Airbus A321']].map((r,i)=>({id:'d'+i,from:r[0],to:r[1],date:d(r[2]),dep:r[3],arr:r[4],no:r[5],plane:r[6],airline:AIR[r[5].slice(0,2)]}));
-  note('Erfundene Beispielflüge, nichts davon wird gespeichert.',true);open=null;render();fly(all())}
+  const lt=(t,z)=>new Intl.DateTimeFormat('sv-SE',{timeZone:z,dateStyle:'short',timeStyle:'short'}).format(t).split(' '),d0=lt(Date.now()-5e6,'Europe/Berlin'),d1=lt(Date.now()+4e6,'Europe/Istanbul');demo.push({id:'dx',from:'MUC',to:'IST',date:d0[0],dep:d0[1],arr:d1[1],no:'TK 1000',airline:'Turkish Airlines',plane:'Airbus A321',seat:'14A'});
+  note('Erfundene Beispielflüge, nichts davon wird gespeichert.',true);open=null;render();fly(all().filter(f=>f.id==='dx'));tick()}
 function leave(){demo=null;open=null;note('');render()}
 const save=async(filename,data)=>{try{await dl.save({filename,data})}catch{toast('Die Datei wurde nicht gespeichert.')}};
 function ics(f){const z=t=>new Date(t).toISOString().replace(/[-:]|\.\d+/g,''),x=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/\n/g,'\\n');
@@ -4880,7 +4885,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 /* Bedienung */
 function go(t,top){tab=t;document.body.dataset.tab=t;if(top)scrollTo(0,0);if(t==='set'){$('kstat').textContent=ls(KEY)?`Schlüssel gespeichert, diesen Monat etwa ${units()} von 400 Einheiten verbraucht.`:'Noch kein Schlüssel hinterlegt. Das Wetter funktioniert auch ohne.';$('dstat').textContent=(flights.length===1?'1 Flug':flights.length+' Flüge')+(mode==='db'?' in deinem Claude-Konto gespeichert.':' auf diesem Gerät gespeichert.')}for(const k of['list','stat','set']){$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',String(k===t))}}
 for(const k of['list','stat','set'])$('t-'+k).onclick=()=>go(k,true);$('year').onchange=stat;$('q').oninput=list;$('add').onclick=()=>P.SZG&&edit();$('notebtn').onclick=leave;
-$('next').onclick=e=>{const a=e.target.dataset.a;if(a==='new')edit();if(a==='demo')sample()};
+$('next').onclick=e=>{const a=e.target.dataset.a;if(a==='new')edit();if(a==='demo')sample();const f=all().find(f=>f.arr0>Date.now()&&!gone(f));if(!f)return;if(a==='live')refresh(f);if(a==='plane')inbound(f);if(a==='more'){open=f.id;list();fly([f]);$('list').querySelector('[aria-expanded=true]')?.scrollIntoView({block:'center'})}};
 $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id){open=open===b.dataset.id?null:b.dataset.id;list();const f=all().find(x=>x.id===open);fly(f?[f]:all());tick();return}
   const f=flights.find(x=>x.id===open);if(!f)return;const a=b.dataset.a;if(a==='edit')edit(f,f.id);if(a==='back')edit({from:f.to,to:f.from,airline:f.airline,date:f.date});if(a==='del')del(f);if(a==='ics')ics(calc(f));if(a==='live')refresh(calc(f));if(a==='plane')inbound(calc(f))};
 setInterval(()=>{if(P.SZG&&!document.hidden){next();paint()}},30000);
@@ -4900,7 +4905,7 @@ const short=no=>String(no||'').replace(/\s/g,'').toUpperCase();
 function toLive(r){const d=r.departure||{},a=r.arrival||{},l=r.location;
   return{at:Date.now(),status:r.status||'Unknown',reg:r.aircraft?.reg||'',dS:T(d.scheduledTime),dR:T(d.revisedTime)||T(d.predictedTime),aS:T(a.scheduledTime),aR:T(a.revisedTime)||T(a.predictedTime)||T(a.runwayTime),
   dT:d.terminal||'',dG:d.gate||'',desk:d.checkInDesk||'',aT:a.terminal||'',aG:a.gate||'',belt:a.baggageBelt||'',basic:!(d.quality||[]).includes('Live')&&!(a.quality||[]).includes('Live'),
-  pos:l&&isFinite(l.lat)&&isFinite(l.lon)?{lat:l.lat,lon:l.lon,alt:l.altitude?.meter??null,spd:l.groundSpeed?.kmPerHour??null,at:Date.parse(String(l.reportedAtUtc||'').replace(' ','T'))||Date.now()}:null}}
+  pos:l&&isFinite(l.lat)&&isFinite(l.lon)?{lat:l.lat,lon:l.lon,alt:l.altitude?.meter??null,spd:l.groundSpeed?.kmPerHour??null,trk:l.trueTrack?.deg??null,at:Date.parse(String(l.reportedAtUtc||'').replace(' ','T'))||Date.now()}:null}}
 const STAT={Expected:'Geplant',EnRoute:'In der Luft',CheckIn:'Check-in offen',Boarding:'Boarding',GateClosed:'Gate geschlossen',Departed:'Gestartet',Delayed:'Verspätet',Approaching:'Im Landeanflug',Arrived:'Gelandet',Canceled:'Gestrichen',Diverted:'Umgeleitet',CanceledUncertain:'Möglicherweise gestrichen',Unknown:'Status unbekannt'};
 const gone=f=>f.live?.status==='Canceled';
 
@@ -4928,14 +4933,14 @@ async function refresh(f,quiet){if(working.has(f.id)||!f.no)return;working.add(f
     else{const raw=flights.find(x=>x.id===f.id);if(raw){const l=toLive(r),c=diff(raw.live,l,f);if(!l.pos&&raw.live?.pos&&/EnRoute|Departed|Approaching/.test(l.status))l.pos=raw.live.pos;
       const log=[...c.map(t=>({t:Date.now(),x:t})),...(raw.log||[])].slice(0,8);await put({...raw,plane:raw.plane||r.aircraft?.model||'',live:l,log});if(c.length)toast(f.from+'–'+f.to+': '+c.join(', '));else if(!quiet)toast('Alles unverändert.')}}}
   catch(e){if(!quiet)toast(e.message)}working.delete(f.id);render()}
-async function inbound(f){const reg=f.live?.reg;if(!reg)return;plane[f.id]='Suche läuft …';list();
+async function inbound(f){const reg=f.live?.reg;if(!reg)return;plane[f.id]='Suche läuft …';asked[f.id]=Date.now();list();next();
   try{const d=new Date(f.t0-864e5).toISOString().slice(0,10),ok=r=>r.arrival?.airport?.iata===f.from&&T(r.departure?.scheduledTime)<f.t0&&short(r.number)!==short(f.no);
     let rows=(await api('/flights/reg/'+encodeURIComponent(reg)+'/'+f.date+'?withAircraftImage=false&withLocation=true')).filter(ok);if(!rows.length){await new Promise(r=>setTimeout(r,1200));rows=(await api('/flights/reg/'+encodeURIComponent(reg)+'/'+d+'?withAircraftImage=false&withLocation=true')).filter(ok)}
     const r=rows.sort((x,y)=>T(y.departure.scheduledTime)-T(x.departure.scheduledTime))[0];
     if(!r)plane[f.id]='Der Flug davor ist noch nicht bekannt.';else{const l=toLive(r),t=l.aR||l.aS,late=Math.round((t-l.aS)/6e4),from=P[r.departure.airport?.iata]?.city||r.departure.airport?.name||'?';
       plane[f.id]=l.status==='Arrived'?`Steht schon in ${f.a.city}, gelandet um ${clock(t,f.a.tz)}.`:`Kommt aus ${from} (${r.number}), Status: ${STAT[l.status]||'unbekannt'}. Ankunft ${clock(t,f.a.tz)}${late>=5?', '+late+' Min. später als geplant':''}.`;
       const gap=(f.dep0-t)/6e4;if(l.status!=='Arrived'&&gap<35)plane[f.id]+=' Das wird knapp, dein Abflug könnte sich verschieben.'}}
-  catch(e){plane[f.id]=e.message}list()}
+  catch(e){plane[f.id]=e.message}list();next()}
 
 /* Wetter */
 const W={0:'Klar',1:'Meist klar',2:'Teils bewölkt',3:'Bedeckt',45:'Nebel',48:'Nebel mit Reif',51:'Nieseln',53:'Nieseln',55:'Starkes Nieseln',56:'Gefrierendes Nieseln',57:'Gefrierendes Nieseln',61:'Leichter Regen',63:'Regen',65:'Starker Regen',66:'Eisregen',67:'Eisregen',71:'Leichter Schneefall',73:'Schneefall',75:'Starker Schneefall',77:'Schneegriesel',80:'Regenschauer',81:'Regenschauer',82:'Heftige Schauer',85:'Schneeschauer',86:'Starke Schneeschauer',95:'Gewitter',96:'Gewitter mit Hagel',99:'Gewitter mit Hagel'};
@@ -4952,7 +4957,7 @@ async function weather(f){const o=WX[f.id],now=Date.now(),sig=Math.round(f.dep0/
       return{...q,u,c,temp:g('temperature_2m'),wind:g('wind_speed_10m'),gust:g('wind_gusts_10m'),vis:g('visibility'),tail:m?m[0]*Math.sin(b)+m[1]*Math.cos(b):null,lvl}});
     WX[f.id]={at:now,sig,pts:out}}catch{WX[f.id]={at:now,sig,err:true}}
   list();next();paint()}
-const LV=['Ruhig','Leicht unruhig','Unruhig','Gewitter möglich'],LC=['var(--calm)','var(--l1)','var(--l2)','#e0264f'];
+const LV=['Ruhig','Leicht unruhig','Unruhig','Gewitter möglich'],LC=['var(--calm)','#ffd08a','#f0a04b','#e0264f'];
 const place=p=>{const m=d3.least(ports.filter(x=>x.size>1),x=>d3.geoDistance([x.lon,x.lat],p));return m&&d3.geoDistance([m.lon,m.lat],p)*6371<450?'nahe '+m.city.replace(/\s*\(.*/,''):Math.abs(p[1]).toFixed(0)+'° '+(p[1]<0?'Süd':'Nord')+', '+Math.abs(p[0]).toFixed(0)+'° '+(p[0]<0?'West':'Ost')};
 const ground=w=>{const x=[];if(w.c>=95)x.push('Gewitter');if(w.gust>=60)x.push('starke Böen');if(w.c===45||w.c===48||(w.vis!=null&&w.vis<1000))x.push('schlechte Sicht');if([56,57,66,67].includes(w.c))x.push('Eisregen');if([73,75,85,86].includes(w.c))x.push('Schnee');return x};
 function sum(f){const w=WX[f.id];if(!S.wx||!w?.pts)return'';const m=d3.max(w.pts,p=>p.lvl),q=w.pts.find(p=>p.lvl===m);return m===3?`Gewitter auf der Strecke möglich, etwa ${span(q.u*(f.arr0-f.dep0))} nach dem Start ${place(q.p)}`:m?`${LV[m]} etwa ${span(q.u*(f.arr0-f.dep0))} nach dem Start ${place(q.p)}`:'Voraussichtlich ein ruhiger Flug'}
@@ -4972,16 +4977,93 @@ function liveBox(f){const l=f.live,can=f.no&&f.arr0+72e5>Date.now(),p=l?.pos;if(
   return`<div class="lv">${l?`<p>${tag(f)} <span class="mut">Stand ${ago(l.at)}</span></p>${l.basic?'<p class="mut">Bisher nur Flugplandaten, Live-Daten kommen meist erst am Reisetag.</p>':''}<dl>${facts(f).map(x=>`<div><dt>${x[0]}</dt><dd>${esc(x[1])}</dd></div>`).join('')}${p&&f.arr0>Date.now()?`<div><dt>Position ${ago(p.at)}</dt><dd>${p.alt!=null?H(p.alt):''}${p.spd!=null?', '+V(p.spd):''}</dd></div>`:''}</dl>`:''}
   ${can?`<div class="act"><button data-a="live" ${working.has(f.id)?'disabled':''}>${working.has(f.id)?'Wird geprüft …':'Live-Status prüfen'}</button>${l?.reg&&f.dep0>Date.now()?'<button data-a="plane">Wo ist mein Flugzeug?</button>':''}</div>`:''}${plane[f.id]?`<p>${esc(plane[f.id])}</p>`:''}
   ${f.log?.length?`<h4>Letzte Änderungen</h4>${f.log.map(x=>`<p><span class="mut">${esc(ago(x.t))}</span> ${esc(x.x)}</p>`).join('')}`:''}</div>`}
-const nextBox=f=>{const w=sum(f);return`<div class="nl">${tag(f)}${facts(f).slice(0,3).map(x=>`<span>${x[0]} <b>${esc(x[1])}</b></span>`).join('')}</div>${w?`<p class="nw">${esc(w)}.</p>`:''}`};
 
 function keys(){$('key').value=ls(KEY);$('used').textContent=units()?`Diesen Monat etwa ${units()} von 400 Einheiten verbraucht.`:'';if(!$('kdlg').open)$('kdlg').showModal()}
 $('keys').onclick=keys;$('fetch').onclick=lookup;$('kform').onsubmit=e=>{e.preventDefault();const v=$('key').value.trim();ls(KEY,v||null);$('kdlg').close();toast(v?'Schlüssel gespeichert.':'Schlüssel entfernt.');tick()};$('kclose').onclick=()=>$('kdlg').close();
 
+/* Wolken, Radar und Blitze: echte Bilder, auf die Kugel gelegt. Keine Pixel werden gelesen, daher ohne CORS nutzbar. */
+const EM=20037508.34,mX=l=>l/180*EM,mY=l=>Math.log(Math.tan(Math.PI/4+l*RAD/2))/Math.PI*EM,iX=x=>x/EM*180,iY=y=>(2*Math.atan(Math.exp(y/EM*Math.PI))-Math.PI/2)/RAD;
+const SKYX={key:'',fr:[],i:0,box:null,W:0,H:0,busy:false,retry:0,tok:0,hold:0,play:true,route:''};
+const canv=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+const loadImg=u=>new Promise((ok,no)=>{const i=new Image();i.referrerPolicy='no-referrer';const t=setTimeout(()=>{i.src='';no()},25000);i.onload=()=>{clearTimeout(t);i.naturalWidth>1?ok(i):no()};i.onerror=()=>{clearTimeout(t);no()};i.src=u});
+const focus=()=>{const now=Date.now(),a=all();return a.find(f=>f.id===open&&f.arr0>now)||a.find(f=>f.arr0>now&&!gone(f))};
+function skyBox(f){const ip=d3.geoInterpolate([f.a.lon,f.a.lat],[f.b.lon,f.b.lat]),p=d3.range(21).map(i=>ip(i/20)),[w,e]=d3.extent(p,x=>x[0]),[s,n]=d3.extent(p,x=>x[1]);if(e-w>170)return[-180,-70,180,72];
+  const q=Math.max(8,(e-w)*.3),v=Math.max(6.5,(n-s)*.35),y0=Math.max(-70,s-v),y1=Math.min(74,n+v),ar=Math.min(3,(cv.clientWidth||1)/(cv.clientHeight||1)),need=iX((mY(y1)-mY(y0))*ar*1.05),x=Math.max(0,(need-(e-w+2*q))/2);return[Math.max(-180,w-q-x),y0,Math.min(180,e+q+x),y1]}
+function radarPlan(b){for(let z=6;z>0;z--){const n=2**z,tx=l=>(mX(l)+EM)/(2*EM)*n,ty=l=>(EM-mY(l))/(2*EM)*n,x0=Math.floor(tx(b[0])),x1=Math.min(n-1,Math.floor(tx(b[2]))),y0=Math.floor(ty(b[3])),y1=Math.min(n-1,Math.floor(ty(b[1])));if((x1-x0+1)*(y1-y0+1)<=8)return{z,n,x0,x1,y0,y1}}return{z:1,n:2,x0:0,x1:1,y0:0,y1:1}}
+async function radarFrame(host,path,X){const p=X.plan,c=canv(X.W,X.H),g=c.getContext('2d'),jobs=[];let hit=0;
+  const L=mX(X.box[0]),R=mX(X.box[2]),TT=mY(X.box[3]),B=mY(X.box[1]),sx=X.W/(R-L),sy=X.H/(TT-B),q=2*EM/p.n;
+  for(let x=p.x0;x<=p.x1;x++)for(let y=p.y0;y<=p.y1;y++)jobs.push(loadImg(`${host}${path}/512/${p.z}/${x}/${y}/2/1_1.png`).then(i=>{hit++;g.drawImage(i,(x*q-EM-L)*sx,(TT-(EM-y*q))*sy,q*sx+.5,q*sy+.5)}).catch(()=>{}));
+  await Promise.all(jobs);return hit?c:null}
+const wms=(X,layer,t,png)=>'https://view.eumetsat.int/geoserver/wms?service=WMS&version=1.1.1&request=GetMap&layers='+layer+'&styles=&format=image/'+(png?'png&transparent=true':'jpeg')+'&srs=EPSG:3857&bbox='+[mX(X.box[0]),mY(X.box[1]),mX(X.box[2]),mY(X.box[3])].map(Math.round)+'&width='+X.W+'&height='+X.H+(t?'&time='+new Date(t).toISOString():'');
+/* Kalte, hohe Wolken herausarbeiten: Bild dreimal mit sich selbst malnehmen, dann aufhellen */
+function cloudPair(img,W,H,soft){const c=canv(W,H),g=c.getContext('2d');g.drawImage(img,0,0,W,H);g.globalCompositeOperation='multiply';g.drawImage(img,0,0,W,H);g.drawImage(img,0,0,W,H);g.globalCompositeOperation='lighter';g.drawImage(c,0,0);g.drawImage(c,0,0);
+  const l=canv(W,H),k=l.getContext('2d');k.drawImage(c,0,0);k.globalCompositeOperation='difference';k.fillStyle='#fff';k.fillRect(0,0,W,H);
+  if(soft)for(const x of[g,k]){x.globalCompositeOperation='destination-in';for(const v of[0,1]){const q=x.createLinearGradient(0,0,v?0:W,v?H:0);q.addColorStop(0,'#0000');q.addColorStop(.14,'#000');q.addColorStop(.86,'#000');q.addColorStop(1,'#0000');x.fillStyle=q;x.fillRect(0,0,W,H)}}
+  return{d:c,l}}
+async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.flash,route=f.from+f.to,key=[route,Math.floor(now/6e5),S.radar,S.clouds,S.flash].join();
+  if(!on){X.tok++;X.fr=[];X.key='';X.busy=false;skyUi();paint();return}
+  if(key===X.key||(X.busy&&X.route===route&&X.want===key)||now<X.retry&&X.route===route)return;
+  const tok=++X.tok,N2={box:skyBox(f)};X.busy=true;X.want=key;if(X.route!==route){X.fr=[];X.route=route;X.retry=0;skyUi();paint()}
+  const mw=mX(N2.box[2])-mX(N2.box[0]),mh=mY(N2.box[3])-mY(N2.box[1]),m=(cv.clientWidth>700?1100:900)/Math.max(mw,mh);N2.W=Math.round(mw*m);N2.H=Math.round(mh*m);N2.plan=radarPlan(N2.box);
+  const disc=N2.box[0]>-62&&N2.box[2]<66,soft=N2.box[2]-N2.box[0]<350;let host='',past=[];
+  if(S.radar)try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();host=j.host;past=(j.radar?.past||[]).filter(x=>/^\/v2\/radar\/[\w]+$/.test(x.path));if(!/^https:\/\/[\w.-]+\.rainviewer\.com$/.test(host))past=[]}catch{}
+  const last=past.length?past[past.length-1].time*1e3:Math.floor((now-6e5)/6e5)*6e5,times=d3.range(7).map(k=>last-k*12e5);
+  /* neuestes Satellitenbild suchen, es kommt meist 20 bis 30 Minuten verzögert */
+  let irT=0,ir0=null;const ten=t=>Math.floor(t/6e5)*6e5;
+  if(S.clouds){if(disc){for(let k=0;k<4&&!ir0;k++){const t=ten(now-15e5)-k*6e5;try{ir0=await loadImg(wms(N2,'mtg_fd:ir105_hrfi',t));irT=t}catch{}if(tok!==X.tok)return}}else try{ir0=await loadImg(wms(N2,'mumi:worldcloudmap_ir108'))}catch{}}
+  if(tok!==X.tok)return;const cache={};if(ir0)cache[irT]=Promise.resolve(cloudPair(ir0,N2.W,N2.H,soft));let first=true;const out=[];
+  for(const t of times){const pf=d3.least(past,x=>Math.abs(x.time*1e3-t)),ct=disc&&irT?Math.min(irT,ten(t)):irT;
+    const cl=!ir0?null:cache[ct]||=loadImg(wms(N2,'mtg_fd:ir105_hrfi',ct)).then(i=>cloudPair(i,N2.W,N2.H,soft)).catch(()=>null),lt=Math.min(ten(now-15e5),ten(t));
+    const [ra,ir,li]=await Promise.all([pf&&Math.abs(pf.time*1e3-t)<6e5?radarFrame(host,pf.path,N2):null,cl,S.flash&&disc?cache['l'+lt]||=loadImg(wms(N2,'mtg_fd:li_afa',lt,true)).catch(()=>null):null]);
+    if(tok!==X.tok)return;if(ra||ir||li){out.unshift({t,ra,ir,li,ct:ir?ct:0});const stay=!first&&X.i<X.fr.length-1;Object.assign(X,N2);X.fr=[...out];if(first||!stay)X.i=out.length-1;else X.i++;first=false;skyUi();paint()}}
+  X.busy=false;if(out.length)X.key=key;else X.retry=now+12e4;skyUi()}
+const HM=t=>new Intl.DateTimeFormat('de-AT',{hour:'2-digit',minute:'2-digit',hour12:S.h12}).format(t);
+function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||!f&&!X.busy;$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
+  if(!f){$('stime').textContent=X.busy?'Wetterbilder werden geladen …':'';$('ssub').textContent='';return}
+  $('stime').textContent=[f.ra?'Regenradar '+HM(f.t):'',f.ir?f.ct?'Wolken '+HM(f.ct):'Wolken weltweit':'',!f.ra&&!f.ir&&f.li?'Blitze '+HM(f.t):''].filter(Boolean).join(', ');
+  const n=focus();$('ssub').textContent=n&&n.dep0-Date.now()>108e5?'Zeigt das Wetter von jetzt, nicht das beim Abflug.':''}
+$('splay').onclick=()=>{SKYX.play=!SKYX.play;skyUi()};$('srange').oninput=()=>{SKYX.play=false;SKYX.i=+$('srange').value;skyUi();paint()};
+const skyFilm=setInterval(()=>{const X=SKYX;if(!X.play||X.fr.length<2||document.hidden||tab!=='list'||!S.motion||scrollY>cv.offsetHeight||matchMedia("(prefers-reduced-motion:reduce)").matches)return;if(X.i>=X.fr.length-1&&X.hold++<4)return;X.hold=0;X.i=(X.i+1)%X.fr.length;skyUi();if(!busy)paint()},600);
+function skyTick(){if(!LIVE||document.hidden||!P.SZG||tab!=='list')return;const f=focus();if(f)loadSky(f).catch(()=>{SKYX.busy=false;SKYX.retry=Date.now()+12e4;skyUi()});else if(SKYX.fr.length){SKYX.fr=[];SKYX.key='';skyUi();paint()}}
+/* Bild als Dreiecksnetz auf die Kugel spannen */
+function warp(g,parts,X,nx,ny,q){const c=[-rot[0],-rot[1]],L=mX(X.box[0]),R=mX(X.box[2]),TT=mY(X.box[3]),B=mY(X.box[1]),V=[];
+  for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const l=[iX(L+(R-L)*i/nx),iY(TT-(TT-B)*j/ny)],p=d3.geoDistance(l,c)<1.52?proj(l):null;V.push(p&&[p[0]*q,p[1]*q])}
+  const w=X.W/nx,h=X.H/ny,tri=(a,b,d,e,f2,m2,n2,o,u,v)=>{const cx0=(a[0]+b[0]+d[0])/3,cy0=(a[1]+b[1]+d[1])/3;g.save();g.beginPath();[a,b,d].forEach((p,i)=>{const dx=p[0]-cx0,dy=p[1]-cy0,z=1+1.1/Math.max(1,Math.hypot(dx,dy));g[i?'lineTo':'moveTo'](cx0+dx*z,cy0+dy*z)});g.clip();g.transform(e,f2,m2,n2,o[0]-e*u-m2*v,o[1]-f2*u-n2*v);for(const im of parts)g.drawImage(im,0,0,X.W,X.H);g.restore()};
+  for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const k=j*(nx+1)+i,a=V[k],b=V[k+1],d=V[k+nx+1],e=V[k+nx+2],u=i*w,v=j*h;if(!a||!b||!d||!e)continue;
+    const xs=[a[0],b[0],d[0],e[0]],ys=[a[1],b[1],d[1],e[1]];if(Math.max(...xs)<0||Math.max(...ys)<0||Math.min(...xs)>g.canvas.width||Math.min(...ys)>g.canvas.height)continue;
+    tri(a,b,d,(b[0]-a[0])/w,(b[1]-a[1])/w,(d[0]-a[0])/h,(d[1]-a[1])/h,a,u,v);tri(e,d,b,(e[0]-d[0])/w,(e[1]-d[1])/w,(e[0]-b[0])/h,(e[1]-b[1])/h,e,u+w,v+h)}}
+const layC=canv(1,1),layR=canv(1,1);let layKey='';
+function drawSky(w,h,r){const X=SKYX,f=X.fr[X.i];if(!f)return;const q=busy?.6:Math.min(r,1.5),light=G===PAPER||G.land===PAPER.land,k=[rot,zoom,w,h,q,f.t,X.route,X.want,light,!!f.ra,!!f.ir].join();
+  if(k!==layKey){layKey=k;const nx=busy?8:14,ny=busy?7:12;for(const [c,parts] of[[layC,f.ir?[light?f.ir.l:f.ir.d]:[]],[layR,[f.ra,f.li].filter(Boolean)]]){c.width=Math.max(1,Math.round(w*q));c.height=Math.max(1,Math.round(h*q));if(parts.length)warp(c.getContext('2d'),parts,X,nx,ny,q)}}
+  cx.save();if(f.ir){cx.globalCompositeOperation=light?'multiply':'screen';cx.globalAlpha=light?.42:.78;cx.drawImage(layC,0,0,w,h)}cx.globalCompositeOperation='source-over';cx.globalAlpha=.85;cx.drawImage(layR,0,0,w,h);cx.restore()}
+
+/* Flugzeug: echte Position, zwischen zwei Meldungen mit Kurs und Tempo fortgeschrieben */
+function where(f,now=Date.now()){const to=[f.b.lon,f.b.lat],lp=f.live?.pos,ok=lp&&now-lp.at<12e5;let m,left;
+  if(ok){const s=[lp.lon,lp.lat],d=d3.geoDistance(s,to)*6371,g=(lp.spd||0)*Math.max(0,now-lp.at)/36e5;m=d>1?d3.geoInterpolate(s,to)(Math.min(1,g/d)):s}
+  else m=d3.geoInterpolate([f.a.lon,f.a.lat],to)(Math.max(0,Math.min(1,(now-f.dep0)/(f.arr0-f.dep0))));
+  left=d3.geoDistance(m,to)*6371;return{m,left,ok,trk:ok&&now-lp.at<3e5?lp.trk:null}}
+function drawPlane(f,now,c){const o=where(f,now),m=o.m;if(d3.geoDistance(m,c)>1.5)return;const to=[f.b.lon,f.b.lat],p=proj(m);let n;
+  if(o.trk!=null)n=[m[0]+.3*Math.sin(o.trk*RAD)/Math.max(.1,Math.cos(m[1]*RAD)),m[1]+.3*Math.cos(o.trk*RAD)];else if(o.left>40)n=d3.geoInterpolate(m,to)(Math.min(1,30/o.left));else{const a=d3.geoInterpolate([f.a.lon,f.a.lat],to),x=a(.99),y=a(1);n=[m[0]+y[0]-x[0],m[1]+y[1]-x[1]]}
+  const z=proj(n);cx.save();cx.translate(p[0],p[1]);cx.rotate(Math.atan2(z[1]-p[1],z[0]-p[0])+Math.PI/2);cx.scale(17,17);cx.beginPath();cx.moveTo(0,-1);
+  for(const s of[1,-1]){const P2=[[.13,-.72],[.13,-.3],[.98,.24],[.98,.42],[.13,.2],[.1,.62],[.38,.84],[.38,.98],[0,.88]];if(s>0)P2.forEach(q=>cx.lineTo(q[0],q[1]));else[...P2].reverse().slice(1).forEach(q=>cx.lineTo(-q[0],q[1]))}
+  cx.closePath();cx.lineJoin='round';cx.lineWidth=.3;cx.strokeStyle=G.ring;cx.stroke();cx.fillStyle=G.hot;cx.fill();cx.restore()}
+const LM=['','#ffd08a','#f0a04b','#e0264f'];
+function drawBumps(f){const a=WX[f.id]?.pts;if(!a||!S.wx)return;const ip=d3.geoInterpolate([f.a.lon,f.a.lat],[f.b.lon,f.b.lat]),n=a.length-1;a.forEach((q,i)=>{if(!q.lvl)return;cx.beginPath();path({type:'LineString',coordinates:[ip(Math.max(0,(i-.5)/n)),ip(Math.min(1,(i+.5)/n))]});cx.lineCap='butt';cx.strokeStyle=LM[q.lvl];cx.lineWidth=5;cx.stroke();cx.lineCap='round'})}
+
+/* Übersicht */
+function overview(f){const l=f.live,now=Date.now(),air=f.dep0<=now,w=S.wx&&WX[f.id]?.pts,c=[],add=(n,v)=>v&&c.push([n,v]),soon=LIVE&&l&&f.dep0-now<864e5;
+  if(air){const o=where(f,now),p=l?.pos;add('Noch',K(o.left));if(p&&o.ok){add('Flughöhe',p.alt!=null&&H(p.alt));add('Tempo',p.spd!=null&&V(p.spd))}add('Ankunft Terminal',l?.aT);add('Ankunft Gate',l?.aG);add('Gepäckband',l?.belt)}
+  else{add('Gate',l?.dG||(soon?'Noch offen':''));add('Terminal',l?.dT);add('Check-in',l?.desk);add('Ankunft Terminal',l?.aT)}
+  if(!S.full)return c.slice(0,3);
+  add('Sitzplatz',[f.seat,f.cls].filter(Boolean).join(', '));add('Flug',[f.no,f.airline].filter(Boolean).join(', '));add('Flugzeug',[f.plane,l?.reg?.replace(/-/g,'\u2011')].filter(Boolean).join(', '));add('Flugzeit',(f.guess?'ca. ':'')+span(f.arr0-f.dep0));add('Strecke',K(f.km));
+  if(w){const t=d3.mean(w.slice(2,-2),p=>p.tail),x=p=>(p.temp==null?'':C(p.temp)+', ')+(W[p.c]||'');if(!air)add('Wetter '+f.a.city,x(w[0]));add('Wetter '+f.b.city,x(w[w.length-1]));if(t!=null)add('Wind in Reisehöhe',Math.abs(t)<15?'Kaum Wind':V(Math.abs(t))+(t>0?' Rückenwind':' Gegenwind'))}return c}
+const nextBox=f=>{const w=sum(f),l=f.live,can=LIVE&&f.no;return`<div class="nl">${tag(f)}${l?`<span class="when">Stand ${ago(l.at)}</span>`:''}</div>${w?`<p class="nw">${esc(w)}.</p>`:''}<dl class="ov">${overview(f).map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl>${plane[f.id]?`<p class="nw">${esc(plane[f.id])}</p>`:''}<div class="cta">${can?`<button data-a="live" ${working.has(f.id)?'disabled':''}>${working.has(f.id)?'Wird geprüft …':'Aktualisieren'}</button>`:''}${can&&l?.reg&&f.dep0>Date.now()?'<button data-a="plane">Wo ist mein Flugzeug?</button>':''}<button data-a="more">Alle Details</button></div>`};
+
 const GROUPS=[
-['Darstellung',[['pick','style','Stil',[['mono','Mono'],['sky','Himmel']]],['seg','mode','Modus',[['auto','System'],['light','Hell'],['dark','Dunkel']]],['dots','accent','Akzentfarbe',[['neutral','Neutral'],['coral','Koralle'],['blue','Blau'],['green','Grün'],['yellow','Gelb']]],['seg','size','Textgröße',[['s','Klein'],['m','Normal'],['l','Groß']]],['sw','oled','Reines Schwarz','Im dunklen Modus, spart Strom auf OLED-Displays'],['sw','compact','Kompakte Liste'],['sw','motion','Animationen']]],
+['Darstellung',[['pick','style','Stil',[['mono','Mono'],['sky','Himmel']]],['seg','mode','Modus',[['auto','System'],['light','Hell'],['dark','Dunkel']]],['dots','accent','Akzentfarbe',[['neutral','Neutral'],['coral','Koralle'],['blue','Blau'],['green','Grün'],['yellow','Gelb']]],['seg','size','Textgröße',[['s','Klein'],['m','Normal'],['l','Groß']]],['sw','oled','Reines Schwarz','Im dunklen Modus, spart Strom auf OLED-Displays'],['sw','full','Ausführliche Übersicht'],['sw','compact','Kompakte Liste'],['sw','motion','Animationen']]],
 ['Weltkugel',[['sw','borders','Ländergrenzen'],['sw','night','Tag und Nacht'],['sw','codes','Flughafencodes'],['sw','grid','Gradnetz'],['sw','past','Vergangene Flüge']]],
 ['Einheiten',[['seg','dist','Entfernung',[['km','km'],['mi','Meilen']]],['seg','temp','Temperatur',[['c','°C'],['f','°F']]],['seg','wind','Wind und Tempo',[['kmh','km/h'],['kn','Knoten'],['mph','mph']]],['seg','alt','Flughöhe',[['m','Meter'],['ft','Fuß']]],['sw','h12','12-Stunden-Uhr']]],
-['Live-Daten und Wetter',[['sw','wx','Wetter auf der Strecke'],['sw','auto','Automatisch aktualisieren','Am Reisetag, solange die App offen ist'],['sel','every','Abstand',[['5','5 Minuten'],['10','10 Minuten'],['20','20 Minuten'],['30','30 Minuten']]],['sel','warn','Zeitänderung melden ab',[['5','5 Minuten'],['15','15 Minuten'],['30','30 Minuten']]]],1],
+['Live-Daten und Wetter',[['sw','radar','Regenradar auf der Karte'],['sw','clouds','Wolken vom Satelliten'],['sw','flash','Blitze'],['sw','wx','Wettervorhersage für die Strecke'],['sw','auto','Automatisch aktualisieren','Am Reisetag, solange die App offen ist'],['sel','every','Abstand',[['5','5 Minuten'],['10','10 Minuten'],['20','20 Minuten'],['30','30 Minuten']]],['sel','warn','Zeitänderung melden ab',[['5','5 Minuten'],['15','15 Minuten'],['30','30 Minuten']]]],1],
 ['Allgemein',[['sel','start','Startansicht',[['list','Flüge'],['stat','Statistik']]],['sw','r24','Kalender: Erinnerung 24 Std. vorher'],['sw','r3','Kalender: Erinnerung 3 Std. vorher']]]];
 function drawSet(){$('groups').innerHTML=GROUPS.filter(g=>LIVE||!g[2]).map(([t,rows])=>`<fieldset><legend>${t}</legend>${rows.map(([ty,k,l,o])=>{
   if(ty==='sw')return`<label class="sr"><span>${l}${o?`<small>${o}</small>`:''}</span><input type="checkbox" role="switch" id="s-${k}" data-k="${k}" ${S[k]?'checked':''}></label>`;
@@ -4997,10 +5079,11 @@ let sure=0;$('wipe').onclick=async()=>{const b=$('wipe'),n=flights.length;if(!n)
 if(!LIVE)document.body.classList.add('nolive');drawSet();
 
 /* Automatik, solange die Seite offen ist */
-let gate=0;function tick(){if(!LIVE||document.hidden||demo||!P.SZG)return;const now=Date.now(),up=all().filter(f=>f.arr0+36e5>now);up.filter(f=>f.arr0>now).slice(0,3).forEach(weather);const o=up.find(f=>f.id===open);if(o)weather(o);
+let gate=0;function tick(){skyTick();if(!LIVE||document.hidden||demo||!P.SZG)return;const now=Date.now(),up=all().filter(f=>f.arr0+36e5>now);up.filter(f=>f.arr0>now).slice(0,3).forEach(weather);const o=up.find(f=>f.id===open);if(o)weather(o);
   if(!S.auto||!ls(KEY)||units()>=LIMIT||now-gate<5000)return;
-  const f=up.find(f=>f.no&&f.dep0-now<864e5&&!gone(f)&&f.live?.status!=='Arrived'&&!working.has(f.id)&&now-(f.live?.at||0)>S.every*6e4*(f.dep0-now<108e5?1:3)&&now-(tried[f.id]||0)>S.every*6e4);if(f){gate=now;tried[f.id]=now;refresh(f,true)}}
-const tried={};setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+  const f=up.find(f=>f.no&&f.dep0-now<864e5&&!gone(f)&&f.live?.status!=='Arrived'&&!working.has(f.id)&&now-(f.live?.at||0)>S.every*6e4*(f.dep0-now<108e5?1:3)&&now-(tried[f.id]||0)>S.every*6e4);if(f){gate=now;tried[f.id]=now;refresh(f,true);return}
+  const g=up.find(f=>f.live?.reg&&!gone(f)&&f.dep0>now&&f.dep0-now<18e6&&now-(asked[f.id]||0)>27e5);if(g){gate=now;inbound(g)}}
+const tried={},asked={};setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
 
 /* Start */
 const start=async s=>{boot();
