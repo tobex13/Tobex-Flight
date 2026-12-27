@@ -4783,7 +4783,7 @@ function draw(){frame=0;const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devi
     cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle=G.dot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=2;cx.stroke();if(!S.codes)continue;
     if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<18))continue;used.push([x,y]);
     cx.lineWidth=4;cx.strokeStyle=G.halo;cx.lineJoin='round';cx.strokeText(k,x+8,y+5);cx.fillStyle=G.text;cx.fillText(k,x+8,y+5)}
-  if(cur)drawPlane(cur,now,c);const gf=SKYX.fr[SKYX.i];if(LIVE&&gf?.fc&&wf&&gf.t>now+6e5&&gf.t>=wf.dep0&&gf.t<=wf.arr0){cx.save();cx.globalAlpha=.55;drawPlane(wf,gf.t,c);cx.restore()}
+  if(cur)drawPlane(cur,now,c);
 }
 const paint=()=>frame||=requestAnimationFrame(draw);
 const move=()=>{busy=true;clearTimeout(idle);idle=setTimeout(()=>{busy=false;paint()},160);paint()};
@@ -5047,7 +5047,7 @@ async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.fl
 const HM=t=>new Intl.DateTimeFormat('de-AT',{hour:'2-digit',minute:'2-digit',hour12:S.h12}).format(t);
 function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||!f&&!X.busy;$('ssrc').hidden=!LIVE||!f;$('sclock').textContent=f?(f.fc&&f.t-Date.now()>72e6?new Intl.DateTimeFormat('de-AT',{weekday:'short'}).format(f.t)+' ':'')+HM(f.t):'Wetter lädt …';$('srcp').hidden=!!f?.fc;$('srcf').hidden=!f?.fc;$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
   if(!f){$('stime').textContent=X.busy?'Wetterbilder werden geladen …':'';$('ssub').textContent='';return}
-  if(f.fc){$('stime').textContent='Vorhersage für '+HM(f.t);$('ssub').textContent='Grob aus Modelldaten berechnet. Das blasse Flugzeug zeigt, wo du dann ungefähr bist.';return}
+  if(f.fc){$('stime').textContent='Vorhersage für '+HM(f.t);$('ssub').textContent='Grob aus Modelldaten berechnet. Das Flugzeug steht immer an der aktuellen Position.';return}
   $('stime').textContent=[f.ra?'Regenradar '+HM(f.t):'',f.ir?f.ct?'Wolken '+HM(f.ct):'Wolken weltweit':'',!f.ra&&!f.ir&&f.li?'Blitze '+HM(f.t):''].filter(Boolean).join(', ');
   const n=focus();$('ssub').textContent=SKYX.miss?'Die Vorhersage ist gerade nicht erreichbar, du siehst die letzten zwei Stunden.':n&&n.dep0-Date.now()>108e5?'Zeigt das Wetter von jetzt, nicht das beim Abflug.':''}
 $('splay').onclick=()=>{SKYX.play=!SKYX.play;skyUi()};$('srange').oninput=()=>{SKYX.play=false;SKYX.i=+$('srange').value;skyUi();paint()};
@@ -5080,7 +5080,7 @@ function drawBumps(f){const a=WX[f.id]?.pts;if(!a||!S.wx)return;const ip=d3.geoI
 
 /* Übersicht */
 function overview(f){const l=f.live,now=Date.now(),air=f.dep0<=now,w=S.wx&&WX[f.id]?.pts,G1=[],G2=[],G3=[],add=(g,n,v)=>v&&g.push([n,v]),soon=LIVE&&l&&f.dep0-now<864e5;
-  if(air){const o=where(f,now),p=l?.pos;add(G1,'Noch',K(o.left));if(p&&o.ok){add(G1,'Flughöhe',p.alt!=null&&H(p.alt));add(G1,'Tempo',p.spd!=null&&V(p.spd))}add(G1,'Ankunft Terminal',l?.aT);add(G1,'Ankunft Gate',l?.aG);add(G1,'Gepäckband',l?.belt)}
+  if(air){const o=where(f,now),p=l?.pos;add(G1,'Noch',K(o.left));if(LIVE)add(G1,'Position',p&&o.ok?'Live, '+ago(p.at):'Nach Flugzeit geschätzt');if(p&&o.ok){add(G1,'Flughöhe',p.alt!=null&&H(p.alt));add(G1,'Tempo',p.spd!=null&&V(p.spd))}add(G1,'Ankunft Terminal',l?.aT);add(G1,'Ankunft Gate',l?.aG);add(G1,'Gepäckband',l?.belt)}
   else{add(G1,'Gate',l?.dG||(soon?'Noch offen':''));add(G1,'Terminal',l?.dT);add(G1,'Check-in',l?.desk);add(G1,'Ankunft Terminal',l?.aT)}
   const T1=air?'Unterwegs':'Am Flughafen';if(!S.full)return[[T1,G1.slice(0,3)]].filter(g=>g[1].length);
   add(G2,'Sitzplatz',[f.seat,f.cls].filter(Boolean).join(', '));add(G2,'Flugnummer',f.no);add(G2,'Airline',f.airline);add(G2,'Flugzeug',f.plane);add(G2,'Kennzeichen',l?.reg?.replace(/-/g,'\u2011'));add(G2,'Flugzeit',(f.guess?'ca. ':'')+span(f.arr0-f.dep0));add(G2,'Strecke',K(f.km));
@@ -5111,9 +5111,9 @@ if(!LIVE)document.body.classList.add('nolive');drawSet();
 /* Automatik, solange die Seite offen ist */
 let gate=0;function tick(){skyTick();if(!LIVE||document.hidden||demo||!P.SZG)return;const now=Date.now(),up=all().filter(f=>f.arr0+36e5>now);up.filter(f=>f.arr0>now).slice(0,3).forEach(weather);const o=up.find(f=>f.id===open);if(o)weather(o);
   if(!S.auto||!ls(KEY)||units()>=LIMIT||now-gate<5000)return;
-  const f=up.find(f=>f.no&&f.dep0-now<864e5&&!gone(f)&&f.live?.status!=='Arrived'&&!working.has(f.id)&&now-(f.live?.at||0)>S.every*6e4*(f.dep0-now<108e5?1:3)&&now-(tried[f.id]||0)>S.every*6e4);if(f){gate=now;tried[f.id]=now;refresh(f,true);return}
+  const f=up.find(f=>f.no&&f.dep0-now<864e5&&!gone(f)&&f.live?.status!=='Arrived'&&!working.has(f.id)&&now-(f.live?.at||0)>pace(f,now)&&now-(tried[f.id]||0)>pace(f,now)-1e3);if(f){gate=now;tried[f.id]=now;refresh(f,true);return}
   const g=up.find(f=>f.live?.reg&&!gone(f)&&f.dep0>now&&f.dep0-now<18e6&&now-(asked[f.id]||0)>27e5);if(g){gate=now;inbound(g)}}
-const tried={},asked={};setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
+const pace=(f,now)=>f.dep0<=now?Math.min(5,+S.every)*6e4:S.every*6e4*(f.dep0-now<108e5?1:3),tried={},asked={};setInterval(tick,30000);document.addEventListener('visibilitychange',tick);
 
 /* Start */
 const start=async s=>{boot();
