@@ -58,7 +58,7 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
   <div id="sky" hidden><button id="splay" type="button">❚❚</button><input type="range" id="srange" min="0" max="1" step="1" aria-label="Zeitpunkt der Wetterbilder"><b id="sclock"></b></div>
   <div class="wrap" id="next"><p class="big">Deine Flüge werden geladen …</p></div>
 </header>
-<section class="wrap" id="info"><div id="ibox"></div><p id="ssrc" hidden><span id="ssub"></span> <span id="stime"></span>. Regen: <span class="lg">leicht<i class="leg" aria-hidden="true"></i>stark</span>. Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>, Wolken und Blitze: <a href="https://www.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></p></section>
+<section class="wrap" id="info"><div id="ibox"></div><p id="ssrc" hidden><span id="ssub"></span> <span id="stime"></span>. Regen: <span class="lg">leicht<i class="leg" aria-hidden="true"></i>stark</span>. <span id="srcp">Radar: <a href="https://www.rainviewer.com/" target="_blank" rel="noopener">RainViewer</a>, Wolken und Blitze: <a href="https://www.eumetsat.int/" target="_blank" rel="noopener">EUMETSAT</a></span><span id="srcf" hidden>Quelle: <a href="https://open-meteo.com" target="_blank" rel="noopener">Open-Meteo</a></span></p></section>
 <div id="note" hidden><div class="wrap"><span id="notetext"></span><button id="notebtn" hidden>Beenden</button></div></div>
 
 <style>
@@ -4727,7 +4727,7 @@ const LS='kondens-flights',lsGet=()=>{try{return JSON.parse(localStorage.getItem
 
 /* Einstellungen */
 const LIVE=!window.claude?.use,SK='kondens-settings',root=document.documentElement;
-const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,radar:true,clouds:true,flash:true,full:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
+const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,radar:true,clouds:true,flash:true,film:'future',full:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem(SK))||{};for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch{}
 const HOT={neutral:null,coral:'#ff6545',blue:'#2f6bff',green:'#178045',yellow:'#ffd21f'};
 const SKY={sphere:'#1f69d9',grid:'#ffffff1f',land:'#bcd6ff',border:'#0b5cd680',night:'#04124a59',past:'#fff',glow:'#ffffff4d',dot:'#fff',ring:'#0b2d78',halo:'#0a2f86',text:'#fff'};
@@ -4783,7 +4783,7 @@ function draw(){frame=0;const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devi
     cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle=G.dot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=2;cx.stroke();if(!S.codes)continue;
     if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<18))continue;used.push([x,y]);
     cx.lineWidth=4;cx.strokeStyle=G.halo;cx.lineJoin='round';cx.strokeText(k,x+8,y+5);cx.fillStyle=G.text;cx.fillText(k,x+8,y+5)}
-  if(cur)drawPlane(cur,now,c);
+  if(cur)drawPlane(cur,now,c);const gf=SKYX.fr[SKYX.i];if(LIVE&&gf?.fc&&wf&&gf.t>now+6e5&&gf.t>=wf.dep0&&gf.t<=wf.arr0){cx.save();cx.globalAlpha=.55;drawPlane(wf,gf.t,c);cx.restore()}
 }
 const paint=()=>frame||=requestAnimationFrame(draw);
 const move=()=>{busy=true;clearTimeout(idle);idle=setTimeout(()=>{busy=false;paint()},160);paint()};
@@ -5009,12 +5009,30 @@ function cloudPair(img,W,H,soft){const c=canv(W,H),g=c.getContext('2d');g.drawIm
   const l=canv(W,H),k=l.getContext('2d');k.drawImage(c,0,0);k.globalCompositeOperation='difference';k.fillStyle='#fff';k.fillRect(0,0,W,H);
   if(soft)for(const x of[g,k]){x.globalCompositeOperation='destination-in';for(const v of[0,1]){const q=x.createLinearGradient(0,0,v?0:W,v?H:0);q.addColorStop(0,'#0000');q.addColorStop(.14,'#000');q.addColorStop(.86,'#000');q.addColorStop(1,'#0000');x.fillStyle=q;x.fillRect(0,0,W,H)}}
   return{d:c,l}}
-async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.flash,route=f.from+f.to,key=[route,Math.floor(now/6e5),S.radar,S.clouds,S.flash].join();
+/* Vorhersagefilm: Wolken und Regen aus einem Raster von Modellwerten, ab jetzt bis zur Landung */
+const FX=16,FY=11,RAIN=[[.08,143,220,245,0],[.3,100,195,235,150],[1.2,0,119,170,200],[3,255,224,0,220],[6,255,122,0,230],[12,193,0,0,240]];
+function rainColor(v){if(v<=RAIN[0][0])return[143,220,245,0];for(let i=1;i<RAIN.length;i++)if(v<RAIN[i][0]){const a=RAIN[i-1],b=RAIN[i],t=(v-a[0])/(b[0]-a[0]);return[1,2,3,4].map(k=>a[k]+(b[k]-a[k])*t)}return RAIN[5].slice(1)}
+function fieldCanvas(vals,X,color,soft){const w=160,h=Math.max(20,Math.round(160*X.H/X.W)),c=canv(w,h),g=c.getContext('2d'),im=g.createImageData(w,h),cub=(a,b,c2,d,t)=>b+.5*t*(c2-a+t*(2*a-5*b+4*c2-d+t*(3*(b-c2)+d-a))),at=(i,j)=>vals[Math.max(0,Math.min(FY-1,j))*FX+Math.max(0,Math.min(FX-1,i))];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const u=(x+.5)/w*FX-.5,v=(y+.5)/h*FY-.5,i=Math.floor(u),j=Math.floor(v),r=[-1,0,1,2].map(q=>cub(at(i-1,j+q),at(i,j+q),at(i+1,j+q),at(i+2,j+q),u-i)),k=color(Math.max(0,cub(...r,v-j))),o=(y*w+x)*4;im.data[o]=k[0];im.data[o+1]=k[1];im.data[o+2]=k[2];im.data[o+3]=k[3]}
+  g.putImageData(im,0,0);const big=canv(X.W,X.H),b=big.getContext('2d');b.imageSmoothingQuality='high';b.drawImage(c,0,0,X.W,X.H);
+  if(soft){b.globalCompositeOperation='destination-in';for(const v of[0,1]){const q=b.createLinearGradient(0,0,v?0:X.W,v?X.H:0);q.addColorStop(0,'#0000');q.addColorStop(.12,'#000');q.addColorStop(.88,'#000');q.addColorStop(1,'#0000');b.fillStyle=q;b.fillRect(0,0,X.W,X.H)}}return big}
+async function futureFrames(f,X,soft){const now=Date.now(),hr=t=>Math.floor(t/36e5)*36e5,near=f.dep0-now<864e5,a=hr(near?now:f.dep0-36e5),z=hr(Math.max(f.arr0,a+108e5))+36e5;if(z-now>15*864e5)return[];
+  const L=mX(X.box[0]),R=mX(X.box[2]),TT=mY(X.box[3]),B=mY(X.box[1]),lat=[],lon=[];for(let j=0;j<FY;j++)for(let i=0;i<FX;i++){lat.push(iY(TT-(TT-B)*(j+.5)/FY).toFixed(1));lon.push(iX(L+(R-L)*(i+.5)/FX).toFixed(1))}
+  const id=[f.from,f.to,a,z,lat[0],lon[0]].join(),iso=t=>new Date(t).toISOString().slice(0,13)+':00';let d;try{const o=JSON.parse(ls('kondens-film'));if(o.id===id&&now-o.at<54e5)d=o}catch{}
+  if(!d){const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);try{const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+lat+'&longitude='+lon+'&hourly=cloud_cover,precipitation&timeformat=unixtime&timezone=GMT&start_hour='+iso(a)+'&end_hour='+iso(z),{signal:ac.signal});if(!r.ok)throw 0;const j=await r.json();if(!Array.isArray(j)||j.length!==FX*FY)throw 0;
+      d={id,at:now,t:j[0].hourly.time.map(x=>x*1e3),c:j[0].hourly.time.map((_,n)=>j.map(p=>p.hourly.cloud_cover?.[n]??0)),p:j[0].hourly.time.map((_,n)=>j.map(p=>p.hourly.precipitation?.[n]??0))};ls('kondens-film',JSON.stringify(d))}finally{clearTimeout(tm)}}
+  const end=Math.min(d.t[d.t.length-1],Math.max(f.arr0+18e5,a+108e5)),from=near?now:f.dep0-18e5,step=Math.max(18e5,Math.ceil((end-from)/13/18e5)*18e5),out=[],mix=(m,t)=>{let n=0;while(n<d.t.length-2&&d.t[n+1]<=t)n++;const k=Math.max(0,Math.min(1,(t-d.t[n])/36e5));return m[n].map((v,i)=>v+((m[n+1]||m[n])[i]-v)*k)};
+  for(let t=from;t<=end&&out.length<15;t=t===from?Math.floor(from/18e5)*18e5+step:t+step){let ir=null,ra=null;
+    if(S.clouds){const c=mix(d.c,t),y=v=>Math.min(1,v/100)**1.6*125;ir={d:fieldCanvas(c,X,v=>[y(v),y(v),y(v),255],soft),l:fieldCanvas(c,X,v=>[255-y(v),255-y(v),255-y(v),255],soft)}}
+    if(S.radar)ra=fieldCanvas(mix(d.p,t),X,rainColor,soft);if(ir||ra)out.push({t,ir,ra,li:null,ct:0,fc:true})}
+  return out}
+async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.flash,route=f.from+f.to,key=[route,S.film,Math.floor(now/(S.film==='future'?18e5:6e5)),S.film==='future'?Math.round(f.arr0/18e5):0,S.radar,S.clouds,S.flash].join();
   if(!on){X.tok++;X.fr=[];X.key='';X.busy=false;skyUi();paint();return}
   if(key===X.key||(X.busy&&X.route===route&&X.want===key)||now<X.retry&&X.route===route)return;
   const tok=++X.tok,N2={box:skyBox(f)};X.busy=true;X.want=key;if(X.route!==route){X.fr=[];X.route=route;X.retry=0;skyUi();paint()}
   const mw=mX(N2.box[2])-mX(N2.box[0]),mh=mY(N2.box[3])-mY(N2.box[1]),m=(cv.clientWidth>700?1100:900)/Math.max(mw,mh);N2.W=Math.round(mw*m);N2.H=Math.round(mh*m);N2.plan=radarPlan(N2.box);
-  const disc=N2.box[0]>-62&&N2.box[2]<66,soft=N2.box[2]-N2.box[0]<350;let host='',past=[];
+  const disc=N2.box[0]>-62&&N2.box[2]<66,soft=N2.box[2]-N2.box[0]<350;let host='',past=[];X.miss=false;
+  if(S.film==='future'&&(S.radar||S.clouds)){let fr=[];try{fr=await futureFrames(f,N2,soft)}catch{}if(tok!==X.tok)return;if(fr.length){Object.assign(X,N2);X.fr=fr;X.i=0;X.hold=0;X.busy=false;X.key=key;skyUi();paint();return}X.miss=true}
   if(S.radar)try{const r=await fetch('https://api.rainviewer.com/public/weather-maps.json');const j=await r.json();host=j.host;past=(j.radar?.past||[]).filter(x=>/^\/v2\/radar\/[\w]+$/.test(x.path));if(!/^https:\/\/[\w.-]+\.rainviewer\.com$/.test(host))past=[]}catch{}
   const last=past.length?past[past.length-1].time*1e3:Math.floor((now-6e5)/6e5)*6e5,times=d3.range(7).map(k=>last-k*12e5);
   /* neuestes Satellitenbild suchen, es kommt meist 20 bis 30 Minuten verzögert */
@@ -5027,10 +5045,11 @@ async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.fl
     if(tok!==X.tok)return;if(ra||ir||li){out.unshift({t,ra,ir,li,ct:ir?ct:0});const stay=!first&&X.i<X.fr.length-1;Object.assign(X,N2);X.fr=[...out];if(first||!stay)X.i=out.length-1;else X.i++;first=false;skyUi();paint()}}
   X.busy=false;if(out.length)X.key=key;else X.retry=now+12e4;skyUi()}
 const HM=t=>new Intl.DateTimeFormat('de-AT',{hour:'2-digit',minute:'2-digit',hour12:S.h12}).format(t);
-function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||!f&&!X.busy;$('ssrc').hidden=!LIVE||!f;$('sclock').textContent=f?HM(f.t):'Wetter lädt …';$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
+function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||!f&&!X.busy;$('ssrc').hidden=!LIVE||!f;$('sclock').textContent=f?(f.fc&&f.t-Date.now()>72e6?new Intl.DateTimeFormat('de-AT',{weekday:'short'}).format(f.t)+' ':'')+HM(f.t):'Wetter lädt …';$('srcp').hidden=!!f?.fc;$('srcf').hidden=!f?.fc;$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
   if(!f){$('stime').textContent=X.busy?'Wetterbilder werden geladen …':'';$('ssub').textContent='';return}
+  if(f.fc){$('stime').textContent='Vorhersage für '+HM(f.t);$('ssub').textContent='Grob aus Modelldaten berechnet. Das blasse Flugzeug zeigt, wo du dann ungefähr bist.';return}
   $('stime').textContent=[f.ra?'Regenradar '+HM(f.t):'',f.ir?f.ct?'Wolken '+HM(f.ct):'Wolken weltweit':'',!f.ra&&!f.ir&&f.li?'Blitze '+HM(f.t):''].filter(Boolean).join(', ');
-  const n=focus();$('ssub').textContent=n&&n.dep0-Date.now()>108e5?'Zeigt das Wetter von jetzt, nicht das beim Abflug.':''}
+  const n=focus();$('ssub').textContent=SKYX.miss?'Die Vorhersage ist gerade nicht erreichbar, du siehst die letzten zwei Stunden.':n&&n.dep0-Date.now()>108e5?'Zeigt das Wetter von jetzt, nicht das beim Abflug.':''}
 $('splay').onclick=()=>{SKYX.play=!SKYX.play;skyUi()};$('srange').oninput=()=>{SKYX.play=false;SKYX.i=+$('srange').value;skyUi();paint()};
 const skyFilm=setInterval(()=>{const X=SKYX;if(!X.play||X.fr.length<2||document.hidden||tab!=='list'||!S.motion||scrollY>cv.offsetHeight||matchMedia("(prefers-reduced-motion:reduce)").matches)return;if(X.i>=X.fr.length-1&&X.hold++<4)return;X.hold=0;X.i=(X.i+1)%X.fr.length;skyUi();if(!busy)paint()},600);
 function skyTick(){if(!LIVE||document.hidden||!P.SZG||tab!=='list')return;const f=focus();if(f)loadSky(f).catch(()=>{SKYX.busy=false;SKYX.retry=Date.now()+12e4;skyUi()});else if(SKYX.fr.length){SKYX.fr=[];SKYX.key='';skyUi();paint()}}
@@ -5074,7 +5093,7 @@ const GROUPS=[
 ['Darstellung',[['pick','style','Stil',[['mono','Mono'],['sky','Himmel']]],['seg','mode','Modus',[['auto','System'],['light','Hell'],['dark','Dunkel']]],['dots','accent','Akzentfarbe',[['neutral','Neutral'],['coral','Koralle'],['blue','Blau'],['green','Grün'],['yellow','Gelb']]],['seg','size','Textgröße',[['s','Klein'],['m','Normal'],['l','Groß']]],['sw','oled','Reines Schwarz','Im dunklen Modus, spart Strom auf OLED-Displays'],['sw','full','Ausführliche Übersicht'],['sw','compact','Kompakte Liste'],['sw','motion','Animationen']]],
 ['Weltkugel',[['sw','borders','Ländergrenzen'],['sw','night','Tag und Nacht'],['sw','codes','Flughafencodes'],['sw','grid','Gradnetz'],['sw','past','Vergangene Flüge']]],
 ['Einheiten',[['seg','dist','Entfernung',[['km','km'],['mi','Meilen']]],['seg','temp','Temperatur',[['c','°C'],['f','°F']]],['seg','wind','Wind und Tempo',[['kmh','km/h'],['kn','Knoten'],['mph','mph']]],['seg','alt','Flughöhe',[['m','Meter'],['ft','Fuß']]],['sw','h12','12-Stunden-Uhr']]],
-['Live-Daten und Wetter',[['sw','radar','Regenradar auf der Karte'],['sw','clouds','Wolken vom Satelliten'],['sw','flash','Blitze'],['sw','wx','Wettervorhersage für die Strecke'],['sw','auto','Automatisch aktualisieren','Am Reisetag, solange die App offen ist'],['sel','every','Abstand',[['5','5 Minuten'],['10','10 Minuten'],['20','20 Minuten'],['30','30 Minuten']]],['sel','warn','Zeitänderung melden ab',[['5','5 Minuten'],['15','15 Minuten'],['30','30 Minuten']]]],1],
+['Live-Daten und Wetter',[['seg','film','Wetterfilm',[['future','Vorhersage'],['past','Letzte 2 Std.']]],['sw','radar','Regen auf der Karte'],['sw','clouds','Wolken auf der Karte'],['sw','flash','Blitze','Nur bei den letzten 2 Stunden'],['sw','wx','Wettervorhersage für die Strecke'],['sw','auto','Automatisch aktualisieren','Am Reisetag, solange die App offen ist'],['sel','every','Abstand',[['5','5 Minuten'],['10','10 Minuten'],['20','20 Minuten'],['30','30 Minuten']]],['sel','warn','Zeitänderung melden ab',[['5','5 Minuten'],['15','15 Minuten'],['30','30 Minuten']]]],1],
 ['Allgemein',[['sel','start','Startansicht',[['list','Flüge'],['stat','Statistik']]],['sw','r24','Kalender: Erinnerung 24 Std. vorher'],['sw','r3','Kalender: Erinnerung 3 Std. vorher']]]];
 function drawSet(){$('groups').innerHTML=GROUPS.filter(g=>LIVE||!g[2]).map(([t,rows])=>`<fieldset><legend>${t}</legend>${rows.map(([ty,k,l,o])=>{
   if(ty==='sw')return`<label class="sr"><span>${l}${o?`<small>${o}</small>`:''}</span><input type="checkbox" role="switch" id="s-${k}" data-k="${k}" ${S[k]?'checked':''}></label>`;
