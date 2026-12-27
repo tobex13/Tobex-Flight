@@ -54,7 +54,8 @@ h1{font-size:24px;font-weight:800;letter-spacing:-.02em}
 <header>
   <div class="wrap top"><h1>Tobex Flight</h1><button class="hot" id="add">Flug eintragen</button></div>
   <canvas id="globe" role="img" aria-label="Weltkugel mit deinen Flugrouten"></canvas>
-  <div class="zoom"><button id="zin" aria-label="Näher">+</button><button id="zout" aria-label="Weiter weg">−</button><button id="zfit" aria-label="Alle Routen zeigen">◎</button></div>
+  <div id="modes" role="group" aria-label="Kartenansicht"><button data-m="flight">Flug</button><button data-m="wx" class="lonly">Wetter</button><button data-m="info">Infos</button><button data-m="all">Alle</button></div>
+  <div class="zoom"><button id="zin" aria-label="Näher">+</button><button id="zout" aria-label="Weiter weg">−</button><button id="zfit" aria-label="Ansicht einpassen">◎</button></div>
   <div id="sky" hidden><button id="splay" type="button">❚❚</button><input type="range" id="srange" min="0" max="1" step="1" aria-label="Zeitpunkt der Wetterbilder"><b id="sclock"></b></div>
   <div class="wrap" id="next"><p class="big">Deine Flüge werden geladen …</p></div>
 </header>
@@ -73,6 +74,8 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 #globe{height:clamp(320px,54vh,640px)}
 #sky{position:absolute;z-index:1;left:16px;right:16px;top:calc(68px + env(safe-area-inset-top,0px) + clamp(320px,54vh,640px) - 122px);display:flex;align-items:center;gap:10px;max-width:420px;padding:4px 14px 4px 4px;border-radius:26px;background:var(--card);color:var(--ink);box-shadow:0 4px 18px #0003}
 #sky button{width:44px;height:44px;flex:none;padding:0;border-radius:50%;background:var(--line);font-size:13px}#sky input{flex:1;accent-color:var(--ink);border:0;padding:0;background:none;min-height:44px}#sclock{font-size:15px;white-space:nowrap}
+#modes{position:absolute;z-index:1;left:16px;top:calc(72px + env(safe-area-inset-top,0px));display:flex;gap:2px;padding:3px;border-radius:15px;background:var(--card);color:var(--ink);box-shadow:0 4px 18px #0003}
+#modes button{min-height:40px;padding:0 12px;border-radius:12px;background:none;font-size:15px;font-weight:500}#modes button[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 #next{position:relative;z-index:1;width:calc(100% - 32px);max-width:560px;margin:-44px auto 24px;padding:18px 20px 20px;border-radius:24px;background:var(--card);color:var(--ink);box-shadow:0 14px 44px #00000038}
 :root{--card:light-dark(#fff,#13245f)}:root[data-style=mono]{--card:light-dark(#fff,#1c1c1f)}
 #next,#info{--trail:var(--line);--hbtn:var(--line);--hfg:var(--ink)}:root[data-style=sky][data-accent=neutral] #next{--hot:var(--ink);--onhot:var(--bg)}
@@ -81,7 +84,7 @@ main{padding-bottom:calc(96px + env(safe-area-inset-bottom,0px))}#toast{bottom:c
 .ig dl{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:14px 16px;margin:0}.ig dt{font-size:14px;color:var(--soft)}.ig dd{margin:0;font-weight:700;font-size:17px;line-height:1.3;overflow-wrap:anywhere}
 .ib{display:flex;flex-wrap:wrap;gap:10px}.ib p{width:100%}#ssrc{margin-top:16px;font-size:14px;color:var(--soft)}#ssrc a{color:inherit}.lg{display:inline-flex;gap:7px;align-items:center;white-space:nowrap}.leg{width:56px;height:8px;border-radius:4px;background:linear-gradient(90deg,#8fdcf5,#0077aa 45%,#ffe000 60%,#ff7a00 80%,#c10000)}
 @media(min-width:800px){#globe{height:clamp(440px,66vh,720px)}#next{position:absolute;left:max(24px,calc(50% - 524px));bottom:24px;width:390px;margin:0}#next .route{font-size:60px}#sky{left:auto;right:24px;top:auto;bottom:24px;width:320px}#ibox{grid-template-columns:repeat(auto-fit,minmax(300px,1fr));align-items:start}.ib{grid-column:1/-1}}
-body:not([data-tab=list]) :is(#next,.zoom,#sky,#info),body[data-tab=stat] #globe{display:none}body[data-tab=stat] header{padding-bottom:12px}body[data-tab=set] #globe{height:210px}
+body:not([data-tab=list]) :is(#next,.zoom,#sky,#info,#modes),body[data-tab=stat] #globe{display:none}body[data-tab=stat] header{padding-bottom:12px}body[data-tab=set] #globe{height:210px}
 [data-style=mono] .tag.tag{background:var(--hbtn);color:inherit}[data-style=mono] .det .tag.tag{background:var(--line)}[data-style=mono] .tag::before{content:"";display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;background:#23a55a}[data-style=mono] .tag.mid::before{background:#e39b12}[data-style=mono] .tag.bad::before{background:#e5383b}
 .head{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:8px}
 input,select,textarea{width:100%;min-height:46px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 12px;font-size:16px}
@@ -4727,7 +4730,7 @@ const LS='kondens-flights',lsGet=()=>{try{return JSON.parse(localStorage.getItem
 
 /* Einstellungen */
 const LIVE=!window.claude?.use,SK='kondens-settings',root=document.documentElement;
-const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,radar:true,clouds:true,flash:true,film:'future',full:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
+const DEF={mode:'auto',style:'mono',accent:'neutral',oled:false,size:'m',compact:false,motion:true,borders:true,grid:true,night:true,codes:true,past:true,dist:'km',temp:'c',wind:'kmh',alt:'m',h12:false,home:'',start:'list',wx:true,radar:true,clouds:true,flash:true,film:'future',map:'flight',full:true,auto:true,every:'10',warn:'5',r24:true,r3:true};
 let S={...DEF};try{const o=JSON.parse(localStorage.getItem(SK))||{};for(const k in DEF)if(typeof o[k]===typeof DEF[k])S[k]=o[k]}catch{}
 const HOT={neutral:null,coral:'#ff6545',blue:'#2f6bff',green:'#178045',yellow:'#ffd21f'};
 const SKY={sphere:'#1f69d9',grid:'#ffffff1f',land:'#bcd6ff',border:'#0b5cd680',night:'#04124a59',past:'#fff',glow:'#ffffff4d',dot:'#fff',ring:'#0b2d78',halo:'#0a2f86',text:'#fff'};
@@ -4773,17 +4776,17 @@ function draw(){frame=0;const w=cv.clientWidth,h=cv.clientHeight,r=Math.min(devi
   const now=Date.now(),D=now/864e5-10957.5,g=(357.53+.9856*D)*Math.PI/180,q=(280.46+.98565*D+1.915*Math.sin(g))*Math.PI/180,dec=Math.asin(.3978*Math.sin(q))*180/Math.PI;
   const e=(Math.atan2(.9175*Math.sin(q),Math.cos(q))*180/Math.PI-(280.46+.98565*D)%360+540)%360-180,sun=-((now%864e5)/864e5*360-180)+e;
   if(S.night)fill(d3.geoCircle().center([sun+180,-dec]).radius(90)(),G.night);
-  if(LIVE)drawSky(w,h,r);
-  const sel=open,fs=all().filter(f=>S.past||f.arr0>now||f.id===sel),dots={};cx.lineCap='round';
+  if(MODE()==='wx')drawSky(w,h,r);
+  const md=MODE(),mf=mapFlight(),sel=md==='all'?open:mf?.id,fs=all().filter(f=>md==='all'||!mf?S.past||f.arr0>now||f.id===sel:f.id===mf.id),dots={};cx.lineCap='round';
   for(const f of fs){const up=f.arr0>now,on=f.id===sel;dots[f.from]=dots[f.from]||on;dots[f.to]=dots[f.to]||on;
     const g={type:'LineString',coordinates:[[f.a.lon,f.a.lat],[f.b.lon,f.b.lat]]};line(g,up||on?G.hot+'40':G.glow,on?8:5);line(g,up||on?G.hot:G.past,on?3.2:up?2.4:1.6)}
   const c=[-rot[0],-rot[1]],used=[];cx.font='700 13px "Schibsted Grotesk",sans-serif';
-  const cur=fs.find(f=>f.dep0<=now&&f.arr0>now&&!gone(f)&&f.live?.status!=='Arrived'),wf=fs.find(f=>f.id===sel&&f.arr0>now)||fs.find(f=>f.arr0>now);if(wf)drawBumps(wf);
+  const cur=fs.find(f=>f.dep0<=now&&f.arr0>now&&!gone(f)&&f.live?.status!=='Arrived'),wf=fs.find(f=>f.id===sel&&f.arr0>now)||fs.find(f=>f.arr0>now);if(wf&&md==='wx')drawBumps(wf);
   for(const k of Object.keys(dots).sort((x,y)=>(dots[y]?1:0)-(dots[x]?1:0))){const p=P[k];if(d3.geoDistance([p.lon,p.lat],c)>1.5)continue;const [x,y]=proj([p.lon,p.lat]);
-    cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle=G.dot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=2;cx.stroke();if(!S.codes)continue;
+    cx.beginPath();cx.arc(x,y,4,0,7);cx.fillStyle=G.dot;cx.fill();cx.strokeStyle=G.ring;cx.lineWidth=2;cx.stroke();if(!S.codes||md==='info'&&mf)continue;
     if(used.some(u=>Math.abs(u[0]-x)<38&&Math.abs(u[1]-y)<18))continue;used.push([x,y]);
     cx.lineWidth=4;cx.strokeStyle=G.halo;cx.lineJoin='round';cx.strokeText(k,x+8,y+5);cx.fillStyle=G.text;cx.fillText(k,x+8,y+5)}
-  if(cur)drawPlane(cur,now,c);
+  if(cur)drawPlane(cur,now,c);if(md==='info'&&mf&&tab==='list')drawInfo(mf,now,c,w,h);
 }
 const paint=()=>frame||=requestAnimationFrame(draw);
 const move=()=>{busy=true;clearTimeout(idle);idle=setTimeout(()=>{busy=false;paint()},160);paint()};
@@ -4800,7 +4803,7 @@ cv.onpointermove=e=>{const o=ptr.get(e.pointerId);if(!o)return;ptr.set(e.pointer
   if(ptr.size>1){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)setZoom(zoom*d/pinch);pinch=d;return}
   const k=57/proj.scale();rot=[rot[0]+(e.clientX-o[0])*k,Math.max(-85,Math.min(85,rot[1]-(e.clientY-o[1])*k)),0];move()};
 cv.onpointerup=cv.onpointercancel=e=>{ptr.delete(e.pointerId);pinch=0};
-$('zin').onclick=()=>setZoom(zoom*1.5);$('zout').onclick=()=>setZoom(zoom/1.5);$('zfit').onclick=()=>fly(all());
+$('zin').onclick=()=>setZoom(zoom*1.5);$('zout').onclick=()=>setZoom(zoom/1.5);$('zfit').onclick=()=>fit();
 const ro=new ResizeObserver(paint);ro.observe(cv);
 
 /* Ansichten */
@@ -4844,7 +4847,7 @@ async function del(f){const old=flights;flights=flights.filter(x=>x.id!==f.id);o
   try{if(mode==='db')await doc(f.id).delete();else if(!lsSet(flights))throw 0;toast('Flug gelöscht.',()=>put(f))}catch{flights=old;render();toast('Löschen hat nicht geklappt.')}}
 const newId=()=>'f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const clean=o=>{const f={};for(const k of KEYS)if(o[k]!=null&&o[k]!=='')f[k]=String(o[k]).slice(0,500);return f};
-let first=true;const settle=()=>{if(!P.SZG)return;render();if(first&&all().length){first=false;const n=all().find(f=>f.arr0>Date.now()&&!gone(f));fly(n&&n.dep0-Date.now()<6048e5?[n]:all())}};
+let first=true;const settle=()=>{if(!P.SZG)return;render();if(first&&all().length){first=false;fit()}};
 function goLocal(){mode='local';flights=lsGet();if(LIVE)dl={save:async o=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([o.data],{type:o.filename.endsWith('.ics')?'text/calendar':'application/json'}));a.download=o.filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),6e4)}};settle();if(P.SZG)tick()}
 async function boot(){if(!window.claude?.use)return goLocal();
   const slow=setTimeout(()=>note('Der Speicher antwortet noch nicht. Lade die Seite neu, falls das so bleibt.'),10000);
@@ -4895,7 +4898,7 @@ $('file').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)r
 function go(t,top){tab=t;document.body.dataset.tab=t;if(top)scrollTo(0,0);if(t==='set'){$('kstat').textContent=ls(KEY)?`Schlüssel gespeichert, diesen Monat etwa ${units()} von 400 Einheiten verbraucht.`:'Noch kein Schlüssel hinterlegt. Das Wetter funktioniert auch ohne.';$('dstat').textContent=(flights.length===1?'1 Flug':flights.length+' Flüge')+(mode==='db'?' in deinem Claude-Konto gespeichert.':' auf diesem Gerät gespeichert.')}for(const k of['list','stat','set']){$('p-'+k).hidden=k!==t;$('t-'+k).setAttribute('aria-selected',String(k===t))}}
 for(const k of['list','stat','set'])$('t-'+k).onclick=()=>go(k,true);$('year').onchange=stat;$('q').oninput=list;$('add').onclick=()=>P.SZG&&edit();$('notebtn').onclick=leave;
 $('next').onclick=$('info').onclick=e=>{const a=e.target.dataset.a;if(a==='new')edit();if(a==='demo')sample();const f=all().find(f=>f.arr0>Date.now()&&!gone(f));if(!f)return;if(a==='live')refresh(f);if(a==='plane')inbound(f);if(a==='more'){open=f.id;list();fly([f]);$('list').querySelector('[aria-expanded=true]')?.scrollIntoView({block:'center'})}};
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id){open=open===b.dataset.id?null:b.dataset.id;list();const f=all().find(x=>x.id===open);fly(f?[f]:all());tick();return}
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.id){open=open===b.dataset.id?null:b.dataset.id;list();const f=all().find(x=>x.id===open);if(f)fly([f]);else fit();tick();return}
   const f=flights.find(x=>x.id===open);if(!f)return;const a=b.dataset.a;if(a==='edit')edit(f,f.id);if(a==='back')edit({from:f.to,to:f.from,airline:f.airline,date:f.date});if(a==='del')del(f);if(a==='ics')ics(calc(f));if(a==='live')refresh(calc(f));if(a==='plane')inbound(calc(f))};
 setInterval(()=>{if(P.SZG&&!document.hidden){next();paint()}},30000);
 
@@ -5045,14 +5048,14 @@ async function loadSky(f){const X=SKYX,now=Date.now(),on=S.radar||S.clouds||S.fl
     if(tok!==X.tok)return;if(ra||ir||li){out.unshift({t,ra,ir,li,ct:ir?ct:0});const stay=!first&&X.i<X.fr.length-1;Object.assign(X,N2);X.fr=[...out];if(first||!stay)X.i=out.length-1;else X.i++;first=false;skyUi();paint()}}
   X.busy=false;if(out.length)X.key=key;else X.retry=now+12e4;skyUi()}
 const HM=t=>new Intl.DateTimeFormat('de-AT',{hour:'2-digit',minute:'2-digit',hour12:S.h12}).format(t);
-function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||!f&&!X.busy;$('ssrc').hidden=!LIVE||!f;$('sclock').textContent=f?(f.fc&&f.t-Date.now()>72e6?new Intl.DateTimeFormat('de-AT',{weekday:'short'}).format(f.t)+' ':'')+HM(f.t):'Wetter lädt …';$('srcp').hidden=!!f?.fc;$('srcf').hidden=!f?.fc;$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
+function skyUi(){const X=SKYX,f=X.fr[X.i],b=$('sky');b.hidden=!LIVE||MODE()!=='wx'||!f&&!X.busy;$('ssrc').hidden=!LIVE||MODE()!=='wx'||!f;$('sclock').textContent=f?(f.fc&&f.t-Date.now()>72e6?new Intl.DateTimeFormat('de-AT',{weekday:'short'}).format(f.t)+' ':'')+HM(f.t):'Wetter lädt …';$('srcp').hidden=!!f?.fc;$('srcf').hidden=!f?.fc;$('splay').hidden=$('srange').hidden=X.fr.length<2;$('splay').textContent=X.play?'❚❚':'▶';$('splay').setAttribute('aria-label',X.play?'Wetterfilm anhalten':'Wetterfilm abspielen');$('srange').max=Math.max(1,X.fr.length-1);$('srange').value=X.i;
   if(!f){$('stime').textContent=X.busy?'Wetterbilder werden geladen …':'';$('ssub').textContent='';return}
   if(f.fc){$('stime').textContent='Vorhersage für '+HM(f.t);$('ssub').textContent='Grob aus Modelldaten berechnet. Das Flugzeug steht immer an der aktuellen Position.';return}
   $('stime').textContent=[f.ra?'Regenradar '+HM(f.t):'',f.ir?f.ct?'Wolken '+HM(f.ct):'Wolken weltweit':'',!f.ra&&!f.ir&&f.li?'Blitze '+HM(f.t):''].filter(Boolean).join(', ');
   const n=focus();$('ssub').textContent=SKYX.miss?'Die Vorhersage ist gerade nicht erreichbar, du siehst die letzten zwei Stunden.':n&&n.dep0-Date.now()>108e5?'Zeigt das Wetter von jetzt, nicht das beim Abflug.':''}
 $('splay').onclick=()=>{SKYX.play=!SKYX.play;skyUi()};$('srange').oninput=()=>{SKYX.play=false;SKYX.i=+$('srange').value;skyUi();paint()};
-const skyFilm=setInterval(()=>{const X=SKYX;if(!X.play||X.fr.length<2||document.hidden||tab!=='list'||!S.motion||scrollY>cv.offsetHeight||matchMedia("(prefers-reduced-motion:reduce)").matches)return;if(X.i>=X.fr.length-1&&X.hold++<4)return;X.hold=0;X.i=(X.i+1)%X.fr.length;skyUi();if(!busy)paint()},600);
-function skyTick(){if(!LIVE||document.hidden||!P.SZG||tab!=='list')return;const f=focus();if(f)loadSky(f).catch(()=>{SKYX.busy=false;SKYX.retry=Date.now()+12e4;skyUi()});else if(SKYX.fr.length){SKYX.fr=[];SKYX.key='';skyUi();paint()}}
+const skyFilm=setInterval(()=>{const X=SKYX;if(MODE()!=='wx'||!X.play||X.fr.length<2||document.hidden||tab!=='list'||!S.motion||scrollY>cv.offsetHeight||matchMedia("(prefers-reduced-motion:reduce)").matches)return;if(X.i>=X.fr.length-1&&X.hold++<4)return;X.hold=0;X.i=(X.i+1)%X.fr.length;skyUi();if(!busy)paint()},600);
+function skyTick(){if(!LIVE||MODE()!=='wx'||document.hidden||!P.SZG||tab!=='list')return;const f=mapFlight();if(f)loadSky(f).catch(()=>{SKYX.busy=false;SKYX.retry=Date.now()+12e4;skyUi()});else if(SKYX.fr.length){SKYX.fr=[];SKYX.key='';skyUi();paint()}}
 /* Bild als Dreiecksnetz auf die Kugel spannen */
 function warp(g,parts,X,nx,ny,q){const c=[-rot[0],-rot[1]],L=mX(X.box[0]),R=mX(X.box[2]),TT=mY(X.box[3]),B=mY(X.box[1]),V=[];
   for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const l=[iX(L+(R-L)*i/nx),iY(TT-(TT-B)*j/ny)],p=d3.geoDistance(l,c)<1.52?proj(l):null;V.push(p&&[p[0]*q,p[1]*q])}
@@ -5078,6 +5081,23 @@ function drawPlane(f,now,c){const o=where(f,now),m=o.m;if(d3.geoDistance(m,c)>1.
 const LM=['','#ffd08a','#f0a04b','#e0264f'];
 function drawBumps(f){const a=WX[f.id]?.pts;if(!a||!S.wx)return;const ip=d3.geoInterpolate([f.a.lon,f.a.lat],[f.b.lon,f.b.lat]),n=a.length-1;a.forEach((q,i)=>{if(!q.lvl)return;cx.beginPath();path({type:'LineString',coordinates:[ip(Math.max(0,(i-.5)/n)),ip(Math.min(1,(i+.5)/n))]});cx.lineCap='butt';cx.strokeStyle=LM[q.lvl];cx.lineWidth=5;cx.stroke();cx.lineCap='round'})}
 
+/* Kartenansichten */
+const hex6=c=>c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c;
+const MODE=()=>S.map==='wx'&&!LIVE?'flight':S.map;
+const mapFlight=()=>{const a=all();return a.find(f=>f.id===open)||focus()||a.filter(f=>!gone(f)).pop()||null};
+const fit=()=>{const m=mapFlight(),a=all();fly(MODE()==='all'||!m?a:[m])};
+const syncModes=()=>document.querySelectorAll('#modes button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.m===MODE())));
+$('modes').onclick=e=>{const m=e.target.closest('button')?.dataset.m;if(!m)return;setS('map',m);syncModes();skyUi();fit()};syncModes();
+/* Infos: kleine Schilder an Start, Ziel und Flugzeug oder Streckenmitte */
+function drawInfo(f,now,c,w,h){const wide=w>=800,L=wide?Math.max(24,w/2-524)+406:10,R=w-(wide?74:64),used=[],here=(q)=>d3.geoDistance(q,c)<1.5?proj(q):null;
+  const A=here([f.a.lon,f.a.lat]),B=here([f.b.lon,f.b.lat]),air=f.dep0<=now&&f.arr0>now&&f.live?.status!=='Arrived',o=air?where(f,now):null,p=f.live?.pos;
+  const box=(pt,lines,dirs)=>{if(!pt)return;cx.font='700 14px "Schibsted Grotesk",sans-serif';let bw=cx.measureText(lines[0]).width;cx.font='500 13px "Schibsted Grotesk",sans-serif';lines.slice(1).forEach(t=>bw=Math.max(bw,cx.measureText(t).width));bw+=22;const bh=14+lines.length*18;
+    let best=null;for(const d of dirs){const x=Math.max(L,Math.min((pt[1]<230?R:w-10)-bw,pt[0]+d[0]*(bw/2+16)-bw/2)),y=Math.max(66,Math.min(h-(wide?90:54)-bh,pt[1]+d[1]*(bh/2+18)-bh/2)),r=[x,y,x+bw,y+bh],hit=used.reduce((s,u)=>s+Math.max(0,Math.min(u[2],r[2])-Math.max(u[0],r[0])+6)*Math.max(0,Math.min(u[3],r[3])-Math.max(u[1],r[1])+6),0)+(pt[0]>x-4&&pt[0]<x+bw+4&&pt[1]>y-4&&pt[1]<y+bh+4?4000:0);if(!best||hit<best.hit)best={r,hit}}
+    const [x,y]=best.r;used.push(best.r);cx.beginPath();cx.roundRect?cx.roundRect(x,y,bw,bh,12):cx.rect(x,y,bw,bh);cx.fillStyle=hex6(G.halo)+'e6';cx.fill();cx.strokeStyle=hex6(G.past)+'66';cx.lineWidth=1;cx.stroke();cx.fillStyle=G.text;lines.forEach((t,i)=>{cx.font=(i?'500 13px':'700 14px')+' "Schibsted Grotesk",sans-serif';cx.globalAlpha=i?.82:1;cx.fillText(t,x+11,y+21+i*18)});cx.globalAlpha=1};
+  const up=A&&B&&A[1]<=B[1],end=(a,t,n)=>[a.code+', '+a.city,n+(f.dep?' '+clock(t,a.tz):''),'Ortszeit jetzt '+clock(now,a.tz)];for(const q of[A,B])if(q)used.push([q[0]-10,q[1]-10,q[0]+10,q[1]+10]);
+  box(A,end(f.a,f.dep0,'Abflug'),up?[[0,-1],[1,-1],[-1,-1]]:[[0,1],[1,1],[-1,1]]);box(B,end(f.b,f.arr0,f.arr0>now?'Ankunft':'Gelandet'),up?[[0,1],[-1,1],[1,1]]:[[0,-1],[-1,-1],[1,-1]]);
+  const m=air?o.m:d3.geoInterpolate([f.a.lon,f.a.lat],[f.b.lon,f.b.lat])(.5),side=[[1,-1],[-1,1],[0,-1.4],[0,1.4],[1,0],[-1,0]];
+  if(air)box(here(m),['Noch '+K(o.left),'Landung '+(f.live?'':'ca. ')+'in '+span(f.arr0-now),...(o.ok&&p?.alt!=null?[H(p.alt)+(p.spd!=null?', '+V(p.spd):'')]:[]),o.ok?'Position live':'Position geschätzt'],side);else box(here(m),[K(f.km),(f.guess?'ca. ':'')+span(f.arr0-f.dep0)+' Flugzeit'],side)}
 /* Übersicht */
 function overview(f){const l=f.live,now=Date.now(),air=f.dep0<=now,w=S.wx&&WX[f.id]?.pts,G1=[],G2=[],G3=[],add=(g,n,v)=>v&&g.push([n,v]),soon=LIVE&&l&&f.dep0-now<864e5;
   if(air){const o=where(f,now),p=l?.pos;add(G1,'Noch',K(o.left));if(LIVE)add(G1,'Position',p&&o.ok?'Live, '+ago(p.at):'Nach Flugzeit geschätzt');if(p&&o.ok){add(G1,'Flughöhe',p.alt!=null&&H(p.alt));add(G1,'Tempo',p.spd!=null&&V(p.spd))}add(G1,'Ankunft Terminal',l?.aT);add(G1,'Ankunft Gate',l?.aG);add(G1,'Gepäckband',l?.belt)}
@@ -5087,11 +5107,11 @@ function overview(f){const l=f.live,now=Date.now(),air=f.dep0<=now,w=S.wx&&WX[f.
   if(w){const t=d3.mean(w.slice(2,-2),p=>p.tail),x=p=>(p.temp==null?'':C(p.temp)+', ')+(W[p.c]||'');if(!air)add(G3,f.a.city,x(w[0]));add(G3,f.b.city,x(w[w.length-1]));if(t!=null)add(G3,'Wind in Reisehöhe',Math.abs(t)<15?'Kaum Wind':V(Math.abs(t))+(t>0?' Rückenwind':' Gegenwind'))}
   return[[T1,G1],['Dein Flug',G2],['Wetter',G3]].filter(g=>g[1].length)}
 const hero=f=>f.live?`<div class="nl">${tag(f)}<span class="when">Stand ${ago(f.live.at)}</span></div>`:'';
-const nextBox=f=>{const w=sum(f),l=f.live,can=LIVE&&f.no;return overview(f).map(([t,c])=>`<section class="ig"><h3>${t}</h3>${t==='Wetter'&&w?`<p>${esc(w)}.</p>`:''}<dl>${c.map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl></section>`).join('')+`<div class="ib">${plane[f.id]?`<p>${esc(plane[f.id])}</p>`:''}${can?`<button data-a="live" ${working.has(f.id)?'disabled':''}>${working.has(f.id)?'Wird geprüft …':'Aktualisieren'}</button>`:''}${can&&l?.reg&&f.dep0>Date.now()?'<button data-a="plane">Wo ist mein Flugzeug?</button>':''}<button data-a="more">Alle Details</button></div>`};
+const nextBox=f=>{const w=sum(f),l=f.live,can=LIVE&&f.no;return overview(f).sort((x,y)=>MODE()==='wx'?(y[0]==='Wetter')-(x[0]==='Wetter'):0).map(([t,c])=>`<section class="ig"><h3>${t}</h3>${t==='Wetter'&&w?`<p>${esc(w)}.</p>`:''}<dl>${c.map(x=>`<div><dt>${esc(x[0])}</dt><dd>${esc(x[1])}</dd></div>`).join('')}</dl></section>`).join('')+`<div class="ib">${plane[f.id]?`<p>${esc(plane[f.id])}</p>`:''}${can?`<button data-a="live" ${working.has(f.id)?'disabled':''}>${working.has(f.id)?'Wird geprüft …':'Aktualisieren'}</button>`:''}${can&&l?.reg&&f.dep0>Date.now()?'<button data-a="plane">Wo ist mein Flugzeug?</button>':''}<button data-a="more">Alle Details</button></div>`};
 
 const GROUPS=[
 ['Darstellung',[['pick','style','Stil',[['mono','Mono'],['sky','Himmel']]],['seg','mode','Modus',[['auto','System'],['light','Hell'],['dark','Dunkel']]],['dots','accent','Akzentfarbe',[['neutral','Neutral'],['coral','Koralle'],['blue','Blau'],['green','Grün'],['yellow','Gelb']]],['seg','size','Textgröße',[['s','Klein'],['m','Normal'],['l','Groß']]],['sw','oled','Reines Schwarz','Im dunklen Modus, spart Strom auf OLED-Displays'],['sw','full','Ausführliche Übersicht'],['sw','compact','Kompakte Liste'],['sw','motion','Animationen']]],
-['Weltkugel',[['sw','borders','Ländergrenzen'],['sw','night','Tag und Nacht'],['sw','codes','Flughafencodes'],['sw','grid','Gradnetz'],['sw','past','Vergangene Flüge']]],
+['Weltkugel',[['sw','borders','Ländergrenzen'],['sw','night','Tag und Nacht'],['sw','codes','Flughafencodes'],['sw','grid','Gradnetz'],['sw','past','Vergangene Flüge','In der Ansicht Alle Flüge']]],
 ['Einheiten',[['seg','dist','Entfernung',[['km','km'],['mi','Meilen']]],['seg','temp','Temperatur',[['c','°C'],['f','°F']]],['seg','wind','Wind und Tempo',[['kmh','km/h'],['kn','Knoten'],['mph','mph']]],['seg','alt','Flughöhe',[['m','Meter'],['ft','Fuß']]],['sw','h12','12-Stunden-Uhr']]],
 ['Live-Daten und Wetter',[['seg','film','Wetterfilm',[['future','Vorhersage'],['past','Letzte 2 Std.']]],['sw','radar','Regen auf der Karte'],['sw','clouds','Wolken auf der Karte'],['sw','flash','Blitze','Nur bei den letzten 2 Stunden'],['sw','wx','Wettervorhersage für die Strecke'],['sw','auto','Automatisch aktualisieren','Am Reisetag, solange die App offen ist'],['sel','every','Abstand',[['5','5 Minuten'],['10','10 Minuten'],['20','20 Minuten'],['30','30 Minuten']]],['sel','warn','Zeitänderung melden ab',[['5','5 Minuten'],['15','15 Minuten'],['30','30 Minuten']]]],1],
 ['Allgemein',[['sel','start','Startansicht',[['list','Flüge'],['stat','Statistik']]],['sw','r24','Kalender: Erinnerung 24 Std. vorher'],['sw','r3','Kalender: Erinnerung 3 Std. vorher']]]];
@@ -5120,7 +5140,7 @@ const start=async s=>{boot();
   try{const [a,w]=await Promise.all(['airports.json','world-110.json'].map(u=>JSON.parse($(u).textContent)));
     ports=a.map(([code,city,en,name,cc,lat,lon,tz,size])=>({code,city,name,cc,lat,lon,tz,size,k:norm(city+' '+en+' '+name+' '+code)}));P=Object.fromEntries(ports.map(p=>[p.code,p]));
     const ob=w.objects.countries;lo=topojson.feature(w,w.objects.land);bl=topojson.mesh(w,ob,(x,y)=>x!==y);settle();tick();await new Promise(r=>setTimeout(r,50));
-    go(s?.tab||S.start);$('home').value=P[S.home]?label(P[S.home]):'';if(s?.form){edit(s.form,s.id);for(const k of['from','to'])$(k).value=s.form[k]}
+    go(s?.tab||S.start);syncModes();$('home').value=P[S.home]?label(P[S.home]):'';if(s?.form){edit(s.form,s.id);for(const k of['from','to'])$(k).value=s.form[k]}
     const h=JSON.parse($('world-50.json').textContent);hi=topojson.feature(h,h.objects.land);bh=topojson.mesh(h,h.objects.countries,(x,y)=>x!==y);paint()}
   catch{if(!P.SZG)note('Karte und Flughäfen konnten nicht geladen werden. Bitte lade die Seite neu.')}};
 const hot=window.claude?.hot;hot?.snapshot?.(()=>({tab,id:editId,form:$('dlg').open?Object.fromEntries(KEYS.map(k=>[k,$(k).value])):null}));
